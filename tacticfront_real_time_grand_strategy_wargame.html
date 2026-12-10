@@ -283,7 +283,7 @@
       <button id="soundToggleBtn" title="Toggle Tactical Audio" class="px-2 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition">
         🔊
       </button>
-      <button id="fullscreenBtn" title="Toggle Fullscreen" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 border border-slate-700/70 transition">
+      <button id="fullscreenBtn" title="Toggle Fullscreen (F)" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 border border-slate-700/70 transition">
         ⛶ Fullscreen
       </button>
     </div>
@@ -2901,6 +2901,8 @@
             if (p && p.capitalTile >= 0) centerCameraOnTile(p.capitalTile);
           } else if (key === 'p') {
             setSpeed(state.speed === 0 ? 1 : 0);
+          } else if (key === 'f') {
+            document.getElementById('fullscreenBtn').click();
           } else if (key === 'escape') {
             state.selectedBuildType = null;
             state.missileTargeting = false;
