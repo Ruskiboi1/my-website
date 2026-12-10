@@ -1,0 +1,3022 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TacticFront — Every Border Tells a Story</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #090d14;
+      color: #e2e8f0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    /* Custom subtle scrollbars for panels */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.5);
+      border-radius: 9999px;
+    }
+    /* Custom range sliders */
+    input[type=range] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type=range]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(51, 65, 85, 0.9);
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #0f172a;
+      margin-top: -5px;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.7);
+      transition: transform 0.1s ease;
+    }
+    input[type=range]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    .glass-panel {
+      background: rgba(13, 19, 31, 0.86);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(71, 85, 105, 0.45);
+      box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.65);
+    }
+    .tactical-grid-bg {
+      background-image: 
+        linear-gradient(to right, rgba(56, 189, 248, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.04) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 12px rgba(56, 189, 248, 0.35); }
+      50% { box-shadow: 0 0 22px rgba(56, 189, 248, 0.7); }
+    }
+    .animate-glow {
+      animation: pulseGlow 2.4s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="relative w-screen h-screen overflow-hidden select-none">
+
+  <!-- MAIN GAME CANVAS -->
+  <canvas id="gameCanvas" class="block w-full h-full cursor-crosshair"></canvas>
+
+  <!-- TOAST / NOTIFICATION STACK -->
+  <div id="toastContainer" class="fixed top-16 left-1/2 -translate-x-1/2 z-40 flex flex-col items-center gap-1.5 pointer-events-none w-full max-w-md px-3"></div>
+
+  <!-- ===================================================================== -->
+  <!-- 1. SETUP & THEATER CONFIGURATION MODAL (PRE-GAME)                     -->
+  <!-- ===================================================================== -->
+  <div id="setupOverlay" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 tactical-grid-bg p-3 sm:p-6 overflow-y-auto">
+    <div class="glass-panel rounded-2xl w-full max-w-4xl p-5 sm:p-7 border border-slate-700/70 shadow-2xl my-auto">
+      <!-- Header -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4 mb-5">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-400/50 flex items-center justify-center text-sky-400 font-extrabold text-lg shadow-inner">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+                <polyline points="2 17 12 22 22 17"></polyline>
+                <polyline points="2 12 12 17 22 12"></polyline>
+              </svg>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+              TACTIC<span class="text-sky-400">FRONT</span>
+            </h1>
+            <span class="text-[11px] font-mono-num uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">v2.4 Command</span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">Every Border Tells a Story — Real-Time Grand Strategy & Territorial Conquest</p>
+        </div>
+
+        <!-- Nation Name & Color -->
+        <div class="flex items-center gap-2 bg-slate-900/90 p-2 rounded-xl border border-slate-700/60">
+          <input id="playerColorInput" type="color" value="#38bdf8" title="Nation Banner Color" class="w-8 h-8 rounded-lg cursor-pointer bg-transparent border-0" />
+          <input id="playerNameInput" type="text" maxlength="18" value="Astraea Union" placeholder="Nation Name..." class="bg-transparent text-sm font-semibold text-white focus:outline-none w-36 sm:w-44 px-1" />
+        </div>
+      </div>
+
+      <!-- Grid of Setup Options -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Left Column: Theater Selection -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">1. Select Theater of Operations</label>
+          <div id="mapSelector" class="grid grid-cols-2 gap-2.5">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Opponents & Difficulty -->
+          <div class="grid grid-cols-2 gap-3 mt-4">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">AI Nations & Tribes</label>
+              <div id="opponentSelector" class="grid grid-cols-3 gap-1.5">
+                <button type="button" data-opponents="10" class="opp-btn py-2 rounded-xl text-xs font-bold border border-slate-700 bg-slate-900/80 text-slate-300 hover:border-sky-500/60 transition">10</button>
+                <button type="button" data-opponents="18" class="opp-btn py-2 rounded-xl text-xs font-bold border border-sky-400 bg-sky-500/20 text-sky-300 transition">18</button>
+                <button type="button" data-opponents="26" class="opp-btn py-2 rounded-xl text-xs font-bold border border-slate-700 bg-slate-900/80 text-slate-300 hover:border-sky-500/60 transition">26</button>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">AI Command Difficulty</label>
+              <div id="difficultySelector" class="grid grid-cols-3 gap-1.5">
+                <button type="button" data-diff="standard" class="diff-btn py-2 rounded-xl text-xs font-bold border border-sky-400 bg-sky-500/20 text-sky-300 transition">Standard</button>
+                <button type="button" data-diff="hard" class="diff-btn py-2 rounded-xl text-xs font-bold border border-slate-700 bg-slate-900/80 text-slate-300 hover:border-sky-500/60 transition">Hard</button>
+                <button type="button" data-diff="brutal" class="diff-btn py-2 rounded-xl text-xs font-bold border border-slate-700 bg-slate-900/80 text-slate-300 hover:border-sky-500/60 transition">Brutal</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Ideology Selection -->
+        <div class="flex flex-col justify-between">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">2. Choose State Ideology</label>
+            <div id="ideologySelector" class="flex flex-col gap-2.5">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- Quick Field Manual -->
+          <div class="mt-4 p-3 rounded-xl bg-slate-900/80 border border-slate-800 text-[11px] text-slate-400 leading-relaxed">
+            <span class="text-sky-400 font-semibold">Tactical Briefing:</span> Control <span class="text-white font-semibold">75%</span> of world land to achieve Total Hegemony. Click unclaimed land or press <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-200">Z</kbd> to expand. Click enemy borders to launch frontline assaults. Build <span class="text-amber-300 font-semibold">Ports</span> for amphibious invasions & <span class="text-rose-400 font-semibold">Silos</span> for ballistic strikes.
+          </div>
+        </div>
+      </div>
+
+      <!-- Launch Button -->
+      <div class="mt-6 pt-4 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="flex items-center gap-2 text-xs text-slate-400">
+          <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+          <span>Procedural Grid Engine Ready (92×60 Sectors)</span>
+        </div>
+        <button id="enterFootholdBtn" class="w-full sm:w-auto px-7 py-3 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-bold text-sm tracking-wide shadow-lg shadow-sky-500/25 transition transform active:scale-95 flex items-center justify-center gap-2">
+          <span>DEPLOY TO THEATER</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 2. FOOTHOLD PLACEMENT BANNER (PHASE 1)                                -->
+  <!-- ===================================================================== -->
+  <div id="footholdBanner" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-40 glass-panel rounded-2xl px-5 py-3.5 border border-sky-400/50 animate-glow max-w-xl w-[94%]">
+    <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div class="flex items-center gap-3 text-center sm:text-left">
+        <div class="w-10 h-10 rounded-xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-300 shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        </div>
+        <div>
+          <h2 class="text-sm sm:text-base font-extrabold text-white tracking-tight">SELECT CAPITAL FOOTHOLD</h2>
+          <p class="text-xs text-slate-300">Click any valid inland sector (Plains/Hills) near <span class="text-amber-300 font-semibold">Gold Ore</span> or <span class="text-cyan-300 font-semibold">Coastlines</span> to establish your Capital.</p>
+        </div>
+      </div>
+      <button id="randomFootholdBtn" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-sky-300 whitespace-nowrap transition">
+        Auto-Pick Site
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 3. IN-GAME HUD: TOP RESOURCE & COMMAND BAR                            -->
+  <!-- ===================================================================== -->
+  <div id="topHud" class="hidden fixed top-2.5 left-2.5 right-2.5 z-30 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <!-- Left: Resources Pill -->
+    <div class="glass-panel rounded-2xl px-3.5 py-2 flex items-center gap-3 sm:gap-5 pointer-events-auto overflow-x-auto max-w-full">
+      <!-- Nation Badge -->
+      <div class="flex items-center gap-2 pr-2 border-r border-slate-700/70 shrink-0">
+        <span id="hudNationSwatch" class="w-3.5 h-3.5 rounded-full border border-white/40"></span>
+        <div class="leading-tight">
+          <div id="hudNationName" class="text-xs font-extrabold text-white truncate max-w-[100px]">Astraea</div>
+          <div id="hudIdeologyTag" class="text-[10px] font-semibold text-sky-400">Capitalist</div>
+        </div>
+      </div>
+
+      <!-- Gold -->
+      <div class="flex items-center gap-1.5 shrink-0" title="Gold Treasury & Income per second">
+        <span class="text-amber-400 text-sm">⛃</span>
+        <div class="leading-tight">
+          <div class="text-xs font-bold font-mono-num text-amber-300"><span id="hudGold">0</span></div>
+          <div class="text-[10px] font-mono-num text-emerald-400">+<span id="hudGoldRate">0</span>/s</div>
+        </div>
+      </div>
+
+      <!-- Troops -->
+      <div class="flex items-center gap-1.5 shrink-0" title="Available Troops / Max Capacity">
+        <span class="text-sky-400 text-sm">⚔</span>
+        <div class="leading-tight">
+          <div class="text-xs font-bold font-mono-num text-white"><span id="hudTroops">0</span> <span class="text-slate-400 font-normal">/ <span id="hudTroopCap">0</span></span></div>
+          <div class="text-[10px] font-mono-num text-sky-300">+<span id="hudTroopRate">0</span>/s</div>
+        </div>
+      </div>
+
+      <!-- Population -->
+      <div class="hidden sm:flex items-center gap-1.5 shrink-0" title="Civilian Population (Generates tax & manpower)">
+        <span class="text-emerald-400 text-sm">👥</span>
+        <div class="leading-tight">
+          <div class="text-xs font-bold font-mono-num text-slate-200"><span id="hudPop">0</span> <span class="text-slate-500 font-normal">/ <span id="hudPopCap">0</span></span></div>
+          <div class="text-[10px] text-slate-400">Civilians</div>
+        </div>
+      </div>
+
+      <!-- Research Points -->
+      <div class="flex items-center gap-1.5 shrink-0" title="Research Science Points">
+        <span class="text-purple-400 text-sm">⚛</span>
+        <div class="leading-tight">
+          <div class="text-xs font-bold font-mono-num text-purple-300"><span id="hudResearch">0</span></div>
+          <div class="text-[10px] font-mono-num text-purple-400">+<span id="hudResearchRate">0</span>/s</div>
+        </div>
+      </div>
+
+      <!-- Territory % -->
+      <div class="flex items-center gap-1.5 pl-2 border-l border-slate-700/70 shrink-0" title="World Land Control (75% required for Victory)">
+        <div class="leading-tight">
+          <div class="text-xs font-extrabold font-mono-num text-white"><span id="hudLandPct">0.0</span>% <span class="text-[10px] text-slate-400 font-normal">/ 75%</span></div>
+          <div class="w-16 h-1.5 bg-slate-800 rounded-full overflow-hidden mt-0.5">
+            <div id="hudLandBar" class="h-full bg-sky-400 transition-all duration-300" style="width: 1%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Time Controls, Terrain Overlay & Audio -->
+    <div class="glass-panel rounded-2xl px-2.5 py-1.5 flex items-center gap-1.5 pointer-events-auto ml-auto">
+      <span id="hudTimer" class="text-xs font-mono-num text-slate-300 px-2">00:00</span>
+      <button id="speedPauseBtn" title="Pause (P)" class="speed-btn px-2 py-1 rounded-lg text-xs font-bold text-slate-400 hover:text-white hover:bg-slate-800 transition">⏸</button>
+      <button id="speed1xBtn" title="Normal Speed" class="speed-btn px-2 py-1 rounded-lg text-xs font-bold bg-sky-500/25 text-sky-300 border border-sky-500/40 transition">1× </button>
+      <button id="speed2xBtn" title="Fast Speed" class="speed-btn px-2 py-1 rounded-lg text-xs font-bold text-slate-400 hover:text-white hover:bg-slate-800 transition">2×</button>
+      <div class="w-px h-4 bg-slate-700 mx-0.5"></div>
+      <button id="terrainToggleBtn" title="Toggle Terrain Map Overlay (Hold Space)" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 border border-slate-700/70 transition">
+        ⛰ Terrain
+      </button>
+      <button id="soundToggleBtn" title="Toggle Tactical Audio" class="px-2 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition">
+        🔊
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 4. IN-GAME HUD: RIGHT LEADERBOARD / STANDINGS PANEL                   -->
+  <!-- ===================================================================== -->
+  <div id="leaderboardPanel" class="hidden fixed top-16 right-2.5 z-20 glass-panel rounded-2xl w-56 sm:w-64 p-3 border border-slate-700/60 transition-all">
+    <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-800">
+      <div class="flex items-center gap-1.5">
+        <span class="text-xs font-extrabold uppercase tracking-wider text-slate-200">World Standings</span>
+        <span id="aliveCountBadge" class="text-[10px] font-mono-num px-1.5 py-0.2 rounded bg-slate-800 text-slate-400">19</span>
+      </div>
+      <button id="toggleLeaderboardBtn" class="text-xs text-slate-400 hover:text-white px-1.5 py-0.5 rounded hover:bg-slate-800">−</button>
+    </div>
+    <div id="leaderboardList" class="flex flex-col gap-1 max-h-60 overflow-y-auto pr-0.5 text-xs">
+      <!-- Populated dynamically -->
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 5. IN-GAME HUD: SECTOR / NATION INSPECTOR & DIPLOMACY POPUP           -->
+  <!-- ===================================================================== -->
+  <div id="inspectorPanel" class="hidden fixed top-16 left-2.5 z-20 glass-panel rounded-2xl w-64 sm:w-72 p-3.5 border border-slate-700/70">
+    <div class="flex items-start justify-between gap-2 pb-2 border-b border-slate-800">
+      <div>
+        <div class="flex items-center gap-2">
+          <span id="inspSwatch" class="w-3 h-3 rounded-full"></span>
+          <h3 id="inspTitle" class="text-sm font-extrabold text-white">Sector Info</h3>
+        </div>
+        <p id="inspSubtitle" class="text-[11px] text-slate-400 mt-0.5">Plains • Defense 1.0x</p>
+      </div>
+      <button id="closeInspectorBtn" class="text-slate-400 hover:text-white text-xs px-1.5 py-0.5 rounded bg-slate-800/80">✕</button>
+    </div>
+
+    <div id="inspBody" class="mt-2.5 text-xs space-y-2">
+      <!-- Dynamic stats & diplomacy actions -->
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 6. IN-GAME HUD: BUILD MENU & TECH TREE DRAWERS                        -->
+  <!-- ===================================================================== -->
+  <!-- Build Menu Drawer -->
+  <div id="buildDrawer" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-30 glass-panel rounded-2xl p-3.5 w-[95%] max-w-3xl border border-slate-700/80">
+    <div class="flex items-center justify-between mb-2.5">
+      <div class="flex items-center gap-2">
+        <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300">🏗 Infrastructure & Fortifications</span>
+        <span id="buildModeHint" class="text-[11px] text-slate-400">Select a structure, then click your territory to construct</span>
+      </div>
+      <button id="closeBuildBtn" class="text-xs text-slate-400 hover:text-white px-2 py-0.5 rounded bg-slate-800">ESC / Close</button>
+    </div>
+    <div id="buildItemsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
+      <!-- Populated by JS -->
+    </div>
+  </div>
+
+  <!-- Tech Tree Drawer -->
+  <div id="techDrawer" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-30 glass-panel rounded-2xl p-4 w-[95%] max-w-3xl border border-slate-700/80 max-h-[65vh] overflow-y-auto">
+    <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-800">
+      <div>
+        <span class="text-xs font-extrabold uppercase tracking-wider text-purple-300">⚛ Strategic Research & Doctrine</span>
+        <span class="text-[11px] text-slate-400 ml-2">Available Science: <strong id="techDrawerPts" class="text-purple-300 font-mono-num">0</strong> RP</span>
+      </div>
+      <button id="closeTechBtn" class="text-xs text-slate-400 hover:text-white px-2 py-0.5 rounded bg-slate-800">Close</button>
+    </div>
+    <div id="techTreeGrid" class="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <!-- Populated by JS -->
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 7. IN-GAME HUD: BOTTOM TACTICAL COMMAND BAR                           -->
+  <!-- ===================================================================== -->
+  <div id="bottomHud" class="hidden fixed bottom-2.5 left-2.5 right-2.5 z-30 flex flex-col items-center pointer-events-none">
+    <!-- Active Combat / Hover Forecast Pill -->
+    <div id="combatForecastBar" class="hidden mb-1.5 glass-panel rounded-full px-4 py-1 text-[11px] font-medium flex items-center gap-3 border border-slate-700/80">
+      <span id="forecastTargetText" class="text-slate-200 font-semibold">Target: Wilderness</span>
+      <span id="forecastTerrainText" class="text-slate-400">Terrain: Plains (1.0×)</span>
+      <span id="forecastRatioText" class="font-mono-num font-bold text-emerald-400">Advantage: 2.1×</span>
+    </div>
+
+    <div class="glass-panel rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3 w-full max-w-5xl pointer-events-auto border border-slate-700/75">
+      <!-- Send Troop % Slider + Quick Keys -->
+      <div class="flex items-center gap-2.5 flex-1 min-w-[210px]">
+        <div class="leading-tight shrink-0">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Dispatch</div>
+          <div class="text-sm font-extrabold font-mono-num text-sky-400"><span id="sendPctLabel">40</span>%</div>
+        </div>
+        <div class="flex-1 flex flex-col gap-1">
+          <input id="sendPctSlider" type="range" min="10" max="100" step="5" value="40" class="w-full" />
+          <div class="flex justify-between gap-1">
+            <button type="button" data-pct="15" class="pct-preset text-[10px] font-mono-num px-1.5 py-0.2 rounded bg-slate-800/90 hover:bg-slate-700 text-slate-300">15%</button>
+            <button type="button" data-pct="30" class="pct-preset text-[10px] font-mono-num px-1.5 py-0.2 rounded bg-slate-800/90 hover:bg-slate-700 text-slate-300">30%</button>
+            <button type="button" data-pct="50" class="pct-preset text-[10px] font-mono-num px-1.5 py-0.2 rounded bg-slate-800/90 hover:bg-slate-700 text-slate-300">50%</button>
+            <button type="button" data-pct="75" class="pct-preset text-[10px] font-mono-num px-1.5 py-0.2 rounded bg-slate-800/90 hover:bg-slate-700 text-slate-300">75%</button>
+            <button type="button" data-pct="100" class="pct-preset text-[10px] font-mono-num px-1.5 py-0.2 rounded bg-slate-800/90 hover:bg-slate-700 text-rose-300">ALL</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Conscription Rate Slider -->
+      <div class="flex items-center gap-2.5 flex-1 min-w-[180px] pl-0 sm:pl-3 sm:border-l border-slate-800">
+        <div class="leading-tight shrink-0">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Draft</div>
+          <div class="text-sm font-extrabold font-mono-num text-emerald-400"><span id="conscriptPctLabel">35</span>%</div>
+        </div>
+        <div class="flex-1">
+          <input id="conscriptSlider" type="range" min="10" max="80" step="5" value="35" class="w-full" />
+          <div class="flex justify-between text-[9px] text-slate-500 mt-0.5">
+            <span>Economy Focus</span>
+            <span>Total Mobilization</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center gap-1.5 sm:gap-2 ml-auto">
+        <button id="autoExpandBtn" title="Expand into adjacent neutral territory (Hotkey: Z)" class="px-3 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/50 text-emerald-300 text-xs font-bold flex items-center gap-1.5 transition active:scale-95">
+          <span>🧭 Expand</span>
+          <kbd class="hidden md:inline text-[10px] px-1 bg-slate-900/80 rounded text-slate-400">Z</kbd>
+        </button>
+
+        <button id="toggleBuildBtn" title="Construct Infrastructure (Hotkey: E)" class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-amber-300 text-xs font-bold flex items-center gap-1.5 transition active:scale-95">
+          <span>🏗 Build</span>
+          <kbd class="hidden md:inline text-[10px] px-1 bg-slate-900/80 rounded text-slate-400">E</kbd>
+        </button>
+
+        <button id="toggleTechBtn" title="Research Technologies (Hotkey: R)" class="px-3 py-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/50 text-purple-300 text-xs font-bold flex items-center gap-1.5 transition active:scale-95">
+          <span>⚛ Tech</span>
+          <kbd class="hidden md:inline text-[10px] px-1 bg-slate-900/80 rounded text-slate-400">R</kbd>
+        </button>
+
+        <button id="missileModeBtn" title="Launch Tactical Ballistic Missile (Hotkey: M)" class="px-3 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/50 text-rose-300 text-xs font-bold flex items-center gap-1.5 transition active:scale-95">
+          <span>🚀 Strike</span>
+          <kbd class="hidden md:inline text-[10px] px-1 bg-slate-900/80 rounded text-slate-400">M</kbd>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Zoom Controls (Bottom Right Floating) -->
+  <div id="zoomControls" class="hidden fixed bottom-24 right-2.5 z-20 flex flex-col gap-1">
+    <button id="zoomInBtn" class="glass-panel w-8 h-8 rounded-xl text-sm font-bold text-slate-200 hover:text-white hover:bg-slate-800 flex items-center justify-center">+</button>
+    <button id="zoomOutBtn" class="glass-panel w-8 h-8 rounded-xl text-sm font-bold text-slate-200 hover:text-white hover:bg-slate-800 flex items-center justify-center">−</button>
+    <button id="centerCapBtn" title="Center Camera on Capital (C)" class="glass-panel w-8 h-8 rounded-xl text-xs font-bold text-sky-300 hover:bg-slate-800 flex items-center justify-center">⌖</button>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 8. END OF CAMPAIGN SUMMARY MODAL                                      -->
+  <!-- ===================================================================== -->
+  <div id="endGameModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 backdrop-blur-md p-4">
+    <div class="glass-panel rounded-2xl max-w-lg w-full p-6 border border-slate-700 text-center">
+      <div id="endGameBadge" class="inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-widest mb-3 bg-sky-500/20 text-sky-300 border border-sky-400/40">
+        Campaign Concluded
+      </div>
+      <h2 id="endGameTitle" class="text-2xl sm:text-3xl font-extrabold text-white mb-1">TOTAL HEGEMONY</h2>
+      <p id="endGameSubtitle" class="text-xs sm:text-sm text-slate-400 mb-5">Your banners fly across 75% of the known world.</p>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-6 text-left">
+        <div class="bg-slate-900/90 p-3 rounded-xl border border-slate-800">
+          <div class="text-[10px] uppercase text-slate-500 font-bold">Territory</div>
+          <div id="statLandPct" class="text-base font-extrabold font-mono-num text-sky-400 mt-0.5">75.4%</div>
+        </div>
+        <div class="bg-slate-900/90 p-3 rounded-xl border border-slate-800">
+          <div class="text-[10px] uppercase text-slate-500 font-bold">Nations Annexed</div>
+          <div id="statKills" class="text-base font-extrabold font-mono-num text-rose-400 mt-0.5">0</div>
+        </div>
+        <div class="bg-slate-900/90 p-3 rounded-xl border border-slate-800">
+          <div class="text-[10px] uppercase text-slate-500 font-bold">Peak Treasury</div>
+          <div id="statGold" class="text-base font-extrabold font-mono-num text-amber-300 mt-0.5">0</div>
+        </div>
+        <div class="bg-slate-900/90 p-3 rounded-xl border border-slate-800">
+          <div class="text-[10px] uppercase text-slate-500 font-bold">Campaign Time</div>
+          <div id="statTime" class="text-base font-extrabold font-mono-num text-emerald-300 mt-0.5">00:00</div>
+        </div>
+      </div>
+
+      <button id="playAgainBtn" class="w-full py-3 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-bold text-sm shadow-lg transition">
+        NEW THEATER CAMPAIGN
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- GAME ENGINE & SIMULATION LOGIC                                        -->
+  <!-- ===================================================================== -->
+  <script>
+    (() => {
+      'use strict';
+
+      /* ===================================================================
+       * 1. CONFIGURATION, CONSTANTS & GAME DATA DEFINITIONS
+       * =================================================================== */
+      const GRID_W = 92;
+      const GRID_H = 60;
+      const VICTORY_LAND_RATIO = 0.75;
+
+      // Terrain IDs
+      const TERRAIN = {
+        DEEP_WATER: 0,
+        WATER: 1,
+        PLAINS: 2,
+        HILLS: 3,
+        MOUNTAINS: 4
+      };
+
+      const TERRAIN_META = {
+        [TERRAIN.DEEP_WATER]: { name: 'Deep Ocean', def: 1.0, moveCost: 99, popCap: 0, color: '#0b192c', altColor: '#091526' },
+        [TERRAIN.WATER]:      { name: 'Coastal Sea', def: 1.0, moveCost: 99, popCap: 0, color: '#112947', altColor: '#0e233d' },
+        [TERRAIN.PLAINS]:     { name: 'Plains', def: 1.0, moveCost: 1.0, popCap: 120, color: '#2b3d34', altColor: '#32473c' },
+        [TERRAIN.HILLS]:      { name: 'Highlands', def: 1.5, moveCost: 1.35, popCap: 75, color: '#454839', altColor: '#4f5241' },
+        [TERRAIN.MOUNTAINS]:  { name: 'Mountains', def: 2.5, moveCost: 2.1, popCap: 25, color: '#585c66', altColor: '#666b75' }
+      };
+
+      // Resource Nodes
+      const NODE = {
+        NONE: 0,
+        GOLD_ORE: 1,
+        COASTAL_OIL: 2
+      };
+
+      // Map Theaters
+      const THEATERS = [
+        {
+          id: 'heartland',
+          name: 'Heartland',
+          tag: 'Continental',
+          desc: 'Vast central landmass with inland seas, mountain ridges & rich ore veins.'
+        },
+        {
+          id: 'archipelago',
+          name: 'Archipelago',
+          tag: 'Naval',
+          desc: 'Fractured island chains requiring Ports & amphibious landings to conquer.'
+        },
+        {
+          id: 'narrows',
+          name: 'The Narrows',
+          tag: 'Chokepoint',
+          desc: 'Two rival super-continents separated by a strategic central strait.'
+        },
+        {
+          id: 'breakwater',
+          name: 'Breakwater Bay',
+          tag: 'Encirclement',
+          desc: 'Horseshoe continent enclosing a resource-rich central sea.'
+        }
+      ];
+
+      // Ideologies
+      const IDEOLOGIES = [
+        {
+          id: 'capitalist',
+          name: 'Capitalist Republic',
+          color: '#fbbf24',
+          bonuses: ['+20% Gold Income', '+15% Offensive Attack Power'],
+          goldMult: 1.20,
+          atkMult: 1.15,
+          manpowerMult: 1.0,
+          buildCostMult: 1.0,
+          researchMult: 1.0,
+          popGrowthMult: 1.0
+        },
+        {
+          id: 'communist',
+          name: 'Collectivist Union',
+          color: '#f87171',
+          bonuses: ['+25% Manpower & Conscription', '-20% Infrastructure Cost'],
+          goldMult: 1.0,
+          atkMult: 1.0,
+          manpowerMult: 1.25,
+          buildCostMult: 0.80,
+          researchMult: 1.0,
+          popGrowthMult: 1.05
+        },
+        {
+          id: 'socialist',
+          name: 'Technocratic Socialist',
+          color: '#38bdf8',
+          bonuses: ['+25% Research Speed', '+20% Population Growth & Stability'],
+          goldMult: 1.05,
+          atkMult: 1.0,
+          manpowerMult: 1.05,
+          buildCostMult: 1.0,
+          researchMult: 1.25,
+          popGrowthMult: 1.20
+        }
+      ];
+
+      // Structures
+      const BUILDINGS = {
+        farm: {
+          id: 'farm',
+          name: 'Agri-Farm',
+          icon: '🌾',
+          baseCost: 120,
+          scale: 1.16,
+          desc: '+90 Pop Cap & faster civilian growth',
+          coastalOnly: false
+        },
+        factory: {
+          id: 'factory',
+          name: 'Refinery / Mine',
+          icon: '🏭',
+          baseCost: 180,
+          scale: 1.20,
+          desc: '+14 Gold/s (+28/s on Ore/Oil nodes)',
+          coastalOnly: false
+        },
+        barracks: {
+          id: 'barracks',
+          name: 'Barracks',
+          icon: '🛡',
+          baseCost: 160,
+          scale: 1.18,
+          desc: '+450 Troop Cap & +8 Troops/s',
+          coastalOnly: false
+        },
+        bunker: {
+          id: 'bunker',
+          name: 'Bunker Line',
+          icon: '🏰',
+          baseCost: 150,
+          scale: 1.17,
+          desc: '2.2× Defense on tile & adjacent borders',
+          coastalOnly: false
+        },
+        port: {
+          id: 'port',
+          name: 'Naval Port',
+          icon: '⚓',
+          baseCost: 220,
+          scale: 1.22,
+          desc: 'Enables sea landings & +12 Trade Gold/s',
+          coastalOnly: true
+        },
+        silo: {
+          id: 'silo',
+          name: 'Missile Silo',
+          icon: '🚀',
+          baseCost: 360,
+          scale: 1.28,
+          desc: 'Unlocks Tactical Missile Strikes (Key M)',
+          coastalOnly: false
+        }
+      };
+
+      // Tech Tree Nodes
+      const TECHS = [
+        // Military Branch
+        { id: 'mil_logistics', branch: 'Military', name: 'Combined Logistics', cost: 60, req: null, desc: '+20% Frontline attack efficiency & faster waves.' },
+        { id: 'mil_forts', branch: 'Military', name: 'Reinforced Bunkers', cost: 130, req: 'mil_logistics', desc: '+25% Global defensive strength across all terrain.' },
+        { id: 'mil_artillery', branch: 'Military', name: 'Heavy Rocket Artillery', cost: 240, req: 'mil_forts', desc: '+25% Attack power & +35% Missile blast radius.' },
+        // Economy Branch
+        { id: 'eco_industry', branch: 'Economy', name: 'Mass Industrialization', cost: 60, req: null, desc: '+25% Gold output from Factories & Ports.' },
+        { id: 'eco_extraction', branch: 'Economy', name: 'Deep Core Extraction', cost: 130, req: 'eco_industry', desc: 'Doubles Gold bonus from Ore & Coastal Oil nodes.' },
+        { id: 'eco_automation', branch: 'Economy', name: 'Automated Supply Grid', cost: 240, req: 'eco_extraction', desc: '+30% Civilian capacity & +20% passive Science.' },
+        // Strategic Branch
+        { id: 'str_amphib', branch: 'Strategic', name: 'Amphibious Doctrine', cost: 70, req: null, desc: 'Ports launch naval invasions 40% faster & stronger.' },
+        { id: 'str_guidance', branch: 'Strategic', name: 'Inertial Guidance', cost: 150, req: 'str_amphib', desc: '-35% Ballistic Missile gold cost & higher lethality.' },
+        { id: 'str_hegemony', branch: 'Strategic', name: 'Supreme Hegemony', cost: 280, req: 'str_guidance', desc: '+20% All resource generation & +15% Combat power.' }
+      ];
+
+      // AI Nation Name Generator
+      const AI_NAMES = [
+        'Valen', 'Nordmark', 'Khoros', 'Sylvania', 'Aurelia', 'Vanguardia',
+        'Oakhaven', 'Zemlya', 'thalassa', 'Ironclad', 'Solis', 'Borealis',
+        'Rivia', 'Kaldor', 'Cinder', 'Myr', 'Tundra Pact', 'Vesper',
+        'Ostland', 'Dunes', 'Helios', 'Kryos', 'Arden', 'Galatia',
+        'Novus', 'Drakkar', 'Avalon', 'Sovereign', 'Mercia', 'Elysium'
+      ];
+
+      const AI_COLORS = [
+        '#ef4444', '#f97316', '#eab308', '#22c55e', '#14b8a6',
+        '#06b6d4', '#6366f1', '#a855f7', '#ec4899', '#f43f5e',
+        '#84cc16', '#10b981', '#8b5cf6', '#d946ef', '#fb7185',
+        '#facc15', '#4ade80', '#2dd4bf', '#818cf8', '#c084fc',
+        '#fb923c', '#a3e635', '#34d399', '#60a5fa', '#e879f9', '#fda4af'
+      ];
+
+      /* ===================================================================
+       * 2. PROCEDURAL WEB AUDIO SYNTHESIZER (NO EXTERNAL ASSETS)
+       * =================================================================== */
+      class TacticalAudio {
+        constructor() {
+          this.enabled = true;
+          this.ctx = null;
+        }
+        init() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        }
+        play(type) {
+          if (!this.enabled) return;
+          this.init();
+          if (!this.ctx) return;
+
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+
+          if (type === 'click') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(520, now);
+            osc.frequency.exponentialRampToValueAtTime(780, now + 0.05);
+            gain.gain.setValueAtTime(0.06, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+            osc.start(now);
+            osc.stop(now + 0.06);
+          } else if (type === 'expand') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(260, now);
+            osc.frequency.exponentialRampToValueAtTime(420, now + 0.11);
+            gain.gain.setValueAtTime(0.07, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+            osc.start(now);
+            osc.stop(now + 0.12);
+          } else if (type === 'build') {
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(220, now);
+            osc.frequency.setValueAtTime(330, now + 0.06);
+            gain.gain.setValueAtTime(0.05, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+            osc.start(now);
+            osc.stop(now + 0.14);
+          } else if (type === 'attack') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(160, now);
+            osc.frequency.exponentialRampToValueAtTime(75, now + 0.18);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+            osc.start(now);
+            osc.stop(now + 0.19);
+          } else if (type === 'missile') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(640, now);
+            osc.frequency.exponentialRampToValueAtTime(55, now + 0.55);
+            gain.gain.setValueAtTime(0.14, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+            osc.start(now);
+            osc.stop(now + 0.58);
+          } else if (type === 'annex') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(330, now);
+            osc.frequency.setValueAtTime(440, now + 0.08);
+            osc.frequency.setValueAtTime(660, now + 0.16);
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+            osc.start(now);
+            osc.stop(now + 0.34);
+          }
+        }
+      }
+
+      const sound = new TacticalAudio();
+
+      /* ===================================================================
+       * 3. DETERMINISTIC NOISE & PROCEDURAL MAP GENERATOR
+       * =================================================================== */
+      function hash2D(x, y, seed) {
+        let n = Math.sin(x * 127.1 + y * 311.7 + seed * 74.7) * 43758.5453123;
+        return n - Math.floor(n);
+      }
+
+      function valueNoise(x, y, seed) {
+        const ix = Math.floor(x);
+        const iy = Math.floor(y);
+        const fx = x - ix;
+        const fy = y - iy;
+        const ux = fx * fx * (3 - 2 * fx);
+        const uy = fy * fy * (3 - 2 * fy);
+
+        const a = hash2D(ix, iy, seed);
+        const b = hash2D(ix + 1, iy, seed);
+        const c = hash2D(ix, iy + 1, seed);
+        const d = hash2D(ix + 1, iy + 1, seed);
+
+        return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+      }
+
+      function fbm(x, y, seed, octaves = 4) {
+        let val = 0;
+        let amp = 0.5;
+        let freq = 1;
+        let norm = 0;
+        for (let i = 0; i < octaves; i++) {
+          val += amp * valueNoise(x * freq, y * freq, seed + i * 19);
+          norm += amp;
+          amp *= 0.5;
+          freq *= 2.05;
+        }
+        return val / norm;
+      }
+
+      /* ===================================================================
+       * 4. GLOBAL GAME STATE
+       * =================================================================== */
+      const state = {
+        phase: 'setup', // 'setup' | 'foothold' | 'playing' | 'ended'
+        settings: {
+          theater: 'heartland',
+          ideology: 'capitalist',
+          opponents: 18,
+          difficulty: 'standard',
+          playerName: 'Astraea Union',
+          playerColor: '#38bdf8'
+        },
+        time: 0,
+        speed: 1, // 0, 1, 2
+        showTerrainOverlay: false,
+        tempTerrainPeek: false,
+
+        // Grid arrays (length GRID_W * GRID_H)
+        terrain: new Uint8Array(GRID_W * GRID_H),
+        nodes: new Uint8Array(GRID_W * GRID_H),
+        owner: new Int16Array(GRID_W * GRID_H), // -1 = neutral, 0 = player, 1..N = AI
+        building: new Array(GRID_W * GRID_H).fill(null),
+        isCapital: new Uint8Array(GRID_W * GRID_H),
+        totalLandTiles: 0,
+
+        // Nations array (index 0 = player)
+        nations: [],
+        // Diplomacy matrix: 'war' | 'neutral' | 'pact'
+        diplomacy: {},
+
+        // Active Frontline Waves & Projectiles
+        waves: [],
+        missiles: [],
+        effects: [],
+
+        // Player UI Interaction state
+        sendPct: 40,
+        conscriptPct: 35,
+        selectedBuildType: null,
+        missileTargeting: false,
+        hoveredTile: -1,
+        inspectedNationId: null,
+        inspectedTile: -1,
+
+        // Camera state
+        cam: {
+          x: 0,
+          y: 0,
+          zoom: 1,
+          dragging: false,
+          lastX: 0,
+          lastY: 0
+        },
+
+        // Campaign stats
+        stats: {
+          annexed: 0,
+          peakGold: 250
+        }
+      };
+
+      /* ===================================================================
+       * 5. HELPER FUNCTIONS (COORDINATES, DIPLOMACY, FORMATTING)
+       * =================================================================== */
+      const idx = (x, y) => y * GRID_W + x;
+      const inBounds = (x, y) => x >= 0 && x < GRID_W && y >= 0 && y < GRID_H;
+      const isWater = (t) => t === TERRAIN.WATER || t === TERRAIN.DEEP_WATER;
+
+      function fmtNum(n) {
+        if (n >= 1000000) return (n / 1000000).toFixed(2) + 'M';
+        if (n >= 10000) return (n / 1000).toFixed(1) + 'k';
+        return Math.floor(n).toLocaleString();
+      }
+
+      function fmtTime(sec) {
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      function diploKey(a, b) {
+        return a < b ? `${a}_${b}` : `${b}_${a}`;
+      }
+
+      function getRelation(a, b) {
+        if (a === b) return 'self';
+        if (a < 0 || b < 0) return 'neutral';
+        return state.diplomacy[diploKey(a, b)] || 'neutral';
+      }
+
+      function setRelation(a, b, rel) {
+        if (a === b || a < 0 || b < 0) return;
+        state.diplomacy[diploKey(a, b)] = rel;
+      }
+
+      function showToast(msg, tone = 'info') {
+        const container = document.getElementById('toastContainer');
+        const el = document.createElement('div');
+        const colors = {
+          info: 'border-sky-500/50 text-sky-200 bg-slate-900/90',
+          success: 'border-emerald-500/50 text-emerald-200 bg-slate-900/90',
+          warn: 'border-amber-500/50 text-amber-200 bg-slate-900/90',
+          danger: 'border-rose-500/60 text-rose-200 bg-rose-950/90'
+        };
+        el.className = `px-3.5 py-1.5 rounded-full border text-xs font-semibold shadow-lg backdrop-blur-md transition-all duration-300 ${colors[tone] || colors.info}`;
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(-6px)';
+          setTimeout(() => el.remove(), 300);
+        }, 2600);
+      }
+
+      function getNeighbors4(i) {
+        const x = i % GRID_W;
+        const y = (i / GRID_W) | 0;
+        const out = [];
+        if (x > 0) out.push(i - 1);
+        if (x < GRID_W - 1) out.push(i + 1);
+        if (y > 0) out.push(i - GRID_W);
+        if (y < GRID_H - 1) out.push(i + GRID_W);
+        return out;
+      }
+
+      function getNeighbors8(i) {
+        const x = i % GRID_W;
+        const y = (i / GRID_W) | 0;
+        const out = [];
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            if (dx === 0 && dy === 0) continue;
+            const nx = x + dx;
+            const ny = y + dy;
+            if (inBounds(nx, ny)) out.push(idx(nx, ny));
+          }
+        }
+        return out;
+      }
+
+      function isCoastalTile(i) {
+        if (isWater(state.terrain[i])) return false;
+        const n4 = getNeighbors4(i);
+        return n4.some(n => isWater(state.terrain[n]));
+      }
+
+      /* ===================================================================
+       * 6. MAP GENERATION ENGINE
+       * =================================================================== */
+      function generateTheaterMap(theaterId) {
+        const seed = Math.random() * 9999;
+        state.terrain.fill(TERRAIN.WATER);
+        state.nodes.fill(NODE.NONE);
+        state.owner.fill(-1);
+        state.building.fill(null);
+        state.isCapital.fill(0);
+
+        let landCount = 0;
+
+        for (let y = 0; y < GRID_H; y++) {
+          for (let x = 0; x < GRID_W; x++) {
+            const nx = (x / GRID_W) * 2 - 1; // -1 to 1
+            const ny = (y / GRID_H) * 2 - 1; // -1 to 1
+            const distCenter = Math.hypot(nx * 0.95, ny * 1.05);
+
+            let n = fbm(x * 0.065, y * 0.065, seed, 4);
+            let ridge = fbm(x * 0.13 + 40, y * 0.13 + 40, seed + 77, 3);
+            let h = n;
+
+            if (theaterId === 'heartland') {
+              // Single large continent with central lakes and mountain spine
+              const edgeFalloff = Math.pow(distCenter, 2.2) * 0.65;
+              h = n * 1.15 - edgeFalloff;
+              // Carve a couple inland lakes
+              const lake1 = Math.hypot(nx + 0.25, ny + 0.15);
+              const lake2 = Math.hypot(nx - 0.32, ny - 0.2);
+              if (lake1 < 0.16 || lake2 < 0.14) h -= 0.32;
+            } else if (theaterId === 'archipelago') {
+              // Fractured islands across the map
+              const islands = fbm(x * 0.095, y * 0.095, seed + 31, 3);
+              const borderMask = Math.pow(Math.max(Math.abs(nx), Math.abs(ny)), 3.2) * 0.45;
+              h = islands * 1.12 - 0.12 - borderMask;
+            } else if (theaterId === 'narrows') {
+              // Two continents separated by a winding central vertical strait
+              const straitCurve = Math.sin(ny * 3.2) * 0.14;
+              const distToStrait = Math.abs(nx - straitCurve);
+              const edgeMask = Math.pow(Math.max(Math.abs(nx), Math.abs(ny)), 2.8) * 0.5;
+              h = n * 1.1 - edgeMask;
+              if (distToStrait < 0.13) {
+                h -= (0.13 - distToStrait) * 3.8;
+              }
+            } else if (theaterId === 'breakwater') {
+              // Horseshoe continent surrounding a central bay
+              const bayDist = Math.hypot(nx, ny - 0.12);
+              const outerDist = Math.hypot(nx * 0.9, ny * 0.95);
+              h = n * 1.1 - Math.pow(outerDist, 2.4) * 0.65;
+              if (bayDist < 0.44 && ny > -0.25) {
+                h -= (0.44 - bayDist) * 1.45;
+              }
+            }
+
+            const i = idx(x, y);
+            if (h < 0.28) {
+              state.terrain[i] = TERRAIN.DEEP_WATER;
+            } else if (h < 0.37) {
+              state.terrain[i] = TERRAIN.WATER;
+            } else if (h < 0.60) {
+              state.terrain[i] = TERRAIN.PLAINS;
+              landCount++;
+            } else if (h < 0.72 || ridge < 0.62) {
+              state.terrain[i] = TERRAIN.HILLS;
+              landCount++;
+            } else {
+              state.terrain[i] = TERRAIN.MOUNTAINS;
+              landCount++;
+            }
+          }
+        }
+
+        // Smooth isolated single-tile water puddles or 1-tile specks
+        for (let pass = 0; pass < 2; pass++) {
+          for (let y = 1; y < GRID_H - 1; y++) {
+            for (let x = 1; x < GRID_W - 1; x++) {
+              const i = idx(x, y);
+              const n4 = getNeighbors4(i);
+              const waterNeighbors = n4.filter(k => isWater(state.terrain[k])).length;
+              if (isWater(state.terrain[i]) && waterNeighbors === 0) {
+                state.terrain[i] = TERRAIN.PLAINS;
+              } else if (!isWater(state.terrain[i]) && waterNeighbors === 4) {
+                state.terrain[i] = TERRAIN.WATER;
+              }
+            }
+          }
+        }
+
+        // Recalculate total land tiles & spawn Gold Ore / Coastal Oil resource nodes
+        landCount = 0;
+        for (let i = 0; i < GRID_W * GRID_H; i++) {
+          const t = state.terrain[i];
+          if (!isWater(t)) {
+            landCount++;
+            const r = Math.random();
+            if ((t === TERRAIN.HILLS || t === TERRAIN.MOUNTAINS) && r < 0.032) {
+              state.nodes[i] = NODE.GOLD_ORE;
+            } else if (isCoastalTile(i) && r < 0.036) {
+              state.nodes[i] = NODE.COASTAL_OIL;
+            }
+          }
+        }
+        state.totalLandTiles = Math.max(1, landCount);
+      }
+
+      /* ===================================================================
+       * 7. NATION INITIALIZATION & FOOTHOLD PLACEMENT
+       * =================================================================== */
+      function createNationObj(id, name, color, isPlayer, ideologyId, diff) {
+        const ideo = IDEOLOGIES.find(x => x.id === ideologyId) || IDEOLOGIES[0];
+        const diffMult = isPlayer ? 1.0 : (diff === 'brutal' ? 1.35 : diff === 'hard' ? 1.15 : 0.95);
+        return {
+          id,
+          name,
+          color,
+          isPlayer,
+          alive: true,
+          ideology: ideo,
+          diffMult,
+          capitalTile: -1,
+          gold: isPlayer ? 320 : Math.round(260 * diffMult),
+          troops: isPlayer ? 450 : Math.round(350 * diffMult),
+          troopCap: 1000,
+          pop: 600,
+          popCap: 1200,
+          research: 0,
+          techs: new Set(),
+          tilesCount: 0,
+          largestClusterCenter: { x: GRID_W / 2, y: GRID_H / 2, size: 0 },
+          conscriptRate: 0.35,
+          aiTimer: Math.random() * 1.5,
+          buildingCounts: { farm: 0, factory: 0, barracks: 0, bunker: 0, port: 0, silo: 0 }
+        };
+      }
+
+      function claimFootholdCluster(nationId, centerTile, radius = 2) {
+        const cx = centerTile % GRID_W;
+        const cy = (centerTile / GRID_W) | 0;
+        state.nations[nationId].capitalTile = centerTile;
+        state.isCapital[centerTile] = 1;
+
+        for (let dy = -radius; dy <= radius; dy++) {
+          for (let dx = -radius; dx <= radius; dx++) {
+            if (dx * dx + dy * dy > radius * radius + 1) continue;
+            const nx = cx + dx;
+            const ny = cy + dy;
+            if (!inBounds(nx, ny)) continue;
+            const ti = idx(nx, ny);
+            if (!isWater(state.terrain[ti]) && state.owner[ti] === -1) {
+              state.owner[ti] = nationId;
+            }
+          }
+        }
+      }
+
+      function spawnAINations(excludeTile) {
+        const count = state.settings.opponents;
+        const usedNames = new Set([state.settings.playerName.toLowerCase()]);
+        const candidates = [];
+
+        for (let y = 3; y < GRID_H - 3; y++) {
+          for (let x = 3; x < GRID_W - 3; x++) {
+            const i = idx(x, y);
+            const t = state.terrain[i];
+            if (t === TERRAIN.PLAINS || t === TERRAIN.HILLS) {
+              candidates.push(i);
+            }
+          }
+        }
+        // Shuffle candidates
+        for (let i = candidates.length - 1; i > 0; i--) {
+          const j = (Math.random() * (i + 1)) | 0;
+          [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+        }
+
+        const chosenCaps = [excludeTile];
+        let spawned = 0;
+
+        for (let c = 0; c < candidates.length && spawned < count; c++) {
+          const ti = candidates[c];
+          if (state.owner[ti] !== -1) continue;
+          const tx = ti % GRID_W;
+          const ty = (ti / GRID_W) | 0;
+
+          // Keep comfortable spacing between capitals
+          let tooClose = false;
+          for (const cap of chosenCaps) {
+            const cx = cap % GRID_W;
+            const cy = (cap / GRID_W) | 0;
+            if (Math.hypot(tx - cx, ty - cy) < 8.5) {
+              tooClose = true;
+              break;
+            }
+          }
+          if (tooClose) continue;
+
+          chosenCaps.push(ti);
+          spawned++;
+
+          let name = AI_NAMES[(spawned - 1) % AI_NAMES.length];
+          if (usedNames.has(name.toLowerCase())) name += ' ' + spawned;
+          usedNames.add(name.toLowerCase());
+
+          const color = AI_COLORS[(spawned - 1) % AI_COLORS.length];
+          const ideoId = IDEOLOGIES[spawned % IDEOLOGIES.length].id;
+          const aiNation = createNationObj(spawned, name, color, false, ideoId, state.settings.difficulty);
+          state.nations.push(aiNation);
+          claimFootholdCluster(spawned, ti, 2);
+        }
+
+        // Initialize diplomacy relations
+        state.diplomacy = {};
+        for (let a = 0; a < state.nations.length; a++) {
+          for (let b = a + 1; b < state.nations.length; b++) {
+            // 20% chance AI starts with a pact with a random neighbor, otherwise neutral/war
+            setRelation(a, b, Math.random() < 0.15 ? 'pact' : 'neutral');
+          }
+        }
+      }
+
+      function finalizeFootholdAndStart(tileIdx) {
+        if (tileIdx < 0 || isWater(state.terrain[tileIdx]) || state.terrain[tileIdx] === TERRAIN.MOUNTAINS) {
+          showToast('Select a valid Plains or Highlands sector for your Capital!', 'warn');
+          return;
+        }
+
+        sound.play('annex');
+        state.nations = [];
+        const player = createNationObj(
+          0,
+          state.settings.playerName.trim() || 'Astraea Union',
+          state.settings.playerColor,
+          true,
+          state.settings.ideology,
+          state.settings.difficulty
+        );
+        state.nations.push(player);
+        claimFootholdCluster(0, tileIdx, 2);
+        spawnAINations(tileIdx);
+
+        state.phase = 'playing';
+        state.time = 0;
+        state.speed = 1;
+        state.waves = [];
+        state.missiles = [];
+        state.effects = [];
+        state.stats = { annexed: 0, peakGold: player.gold };
+
+        document.getElementById('footholdBanner').classList.add('hidden');
+        document.getElementById('topHud').classList.remove('hidden');
+        document.getElementById('bottomHud').classList.remove('hidden');
+        document.getElementById('leaderboardPanel').classList.remove('hidden');
+        document.getElementById('zoomControls').classList.remove('hidden');
+
+        // Update HUD Nation badge
+        document.getElementById('hudNationSwatch').style.backgroundColor = player.color;
+        document.getElementById('hudNationName').textContent = player.name;
+        document.getElementById('hudIdeologyTag').textContent = player.ideology.name;
+
+        recomputeTerritoryStats();
+        centerCameraOnTile(tileIdx);
+        updateHUD();
+        renderLeaderboard();
+        showToast(`Capital established! Expand borders & seize 75% of the world.`, 'success');
+      }
+
+      /* ===================================================================
+       * 8. TERRITORIAL EXPANSION, FRONTLINE WAVES & COMBAT ENGINE
+       * =================================================================== */
+      function getAttackMultiplier(nation) {
+        let mult = nation.ideology.atkMult * nation.diffMult;
+        if (nation.techs.has('mil_logistics')) mult *= 1.20;
+        if (nation.techs.has('mil_artillery')) mult *= 1.25;
+        if (nation.techs.has('str_hegemony')) mult *= 1.15;
+        return mult;
+      }
+
+      function getDefenseMultiplier(nation, tileIdx) {
+        let mult = TERRAIN_META[state.terrain[tileIdx]].def;
+        if (nation) {
+          if (nation.techs.has('mil_forts')) mult *= 1.25;
+          if (state.isCapital[tileIdx]) mult *= 1.35;
+          if (state.building[tileIdx] === 'bunker') mult *= 2.2;
+          // Adjacent bunker aura
+          const n4 = getNeighbors4(tileIdx);
+          for (const nb of n4) {
+            if (state.owner[nb] === nation.id && state.building[nb] === 'bunker') {
+              mult *= 1.35;
+              break;
+            }
+          }
+        }
+        return mult;
+      }
+
+      // Launch an expansion wave into neutral wilderness or offensive wave into an enemy nation
+      function launchFrontlineWave(attackerId, targetOwnerId, targetHintTile = -1) {
+        const attacker = state.nations[attackerId];
+        if (!attacker || !attacker.alive) return false;
+
+        const pct = attacker.isPlayer ? (state.sendPct / 100) : 0.42;
+        const troopsToSend = Math.floor(attacker.troops * pct);
+        if (troopsToSend < 15) {
+          if (attacker.isPlayer) showToast('Insufficient troops to mount an offensive!', 'warn');
+          return false;
+        }
+
+        // Check diplomacy if attacking another nation
+        if (targetOwnerId >= 0 && targetOwnerId !== attackerId) {
+          const rel = getRelation(attackerId, targetOwnerId);
+          if (rel === 'pact') {
+            setRelation(attackerId, targetOwnerId, 'war');
+            if (attacker.isPlayer) {
+              showToast(`Non-Aggression Pact broken! War declared on ${state.nations[targetOwnerId].name}!`, 'danger');
+            }
+          } else if (rel === 'neutral') {
+            setRelation(attackerId, targetOwnerId, 'war');
+          }
+        }
+
+        // Find frontier tiles belonging to attacker that border targetOwnerId
+        const frontier = [];
+        for (let i = 0; i < GRID_W * GRID_H; i++) {
+          if (state.owner[i] !== attackerId) continue;
+          const n4 = getNeighbors4(i);
+          for (const nb of n4) {
+            if (!isWater(state.terrain[nb]) && state.owner[nb] === targetOwnerId) {
+              frontier.push(nb);
+            }
+          }
+        }
+
+        // If no direct land border, check if attacker has a Coastal Port for Amphibious Landing!
+        let isNavalLanding = false;
+        if (frontier.length === 0 && targetHintTile >= 0 && !isWater(state.terrain[targetHintTile])) {
+          const hasPort = state.building.some((b, idxTile) => b === 'port' && state.owner[idxTile] === attackerId);
+          if (hasPort && (isCoastalTile(targetHintTile) || targetOwnerId === -1)) {
+            // Find coastal tiles near targetHintTile
+            const tx = targetHintTile % GRID_W;
+            const ty = (targetHintTile / GRID_W) | 0;
+            for (let dy = -3; dy <= 3; dy++) {
+              for (let dx = -3; dx <= 3; dx++) {
+                const nx = tx + dx;
+                const ny = ty + dy;
+                if (!inBounds(nx, ny)) continue;
+                const cand = idx(nx, ny);
+                if (!isWater(state.terrain[cand]) && state.owner[cand] === targetOwnerId && isCoastalTile(cand)) {
+                  frontier.push(cand);
+                }
+              }
+            }
+            if (frontier.length > 0) {
+              isNavalLanding = true;
+            }
+          }
+        }
+
+        if (frontier.length === 0) {
+          if (attacker.isPlayer) {
+            showToast('No shared border! Build a Coastal Port (E) to launch amphibious invasions.', 'warn');
+          }
+          return false;
+        }
+
+        // Sort frontier tiles closer to clicked targetHintTile if provided
+        if (targetHintTile >= 0) {
+          const hx = targetHintTile % GRID_W;
+          const hy = (targetHintTile / GRID_W) | 0;
+          frontier.sort((a, b) => {
+            const da = Math.hypot((a % GRID_W) - hx, ((a / GRID_W) | 0) - hy);
+            const db = Math.hypot((b % GRID_W) - hx, ((b / GRID_W) | 0) - hy);
+            return da - db;
+          });
+        }
+
+        // Deduct troops & spawn wave
+        attacker.troops -= troopsToSend;
+
+        // Deduplicate initial queue
+        const uniqueQueue = Array.from(new Set(frontier)).slice(0, 28);
+
+        state.waves.push({
+          attackerId,
+          targetOwnerId,
+          troops: troopsToSend,
+          initialTroops: troopsToSend,
+          queue: uniqueQueue,
+          visited: new Set(uniqueQueue),
+          stepTimer: 0,
+          isNaval: isNavalLanding
+        });
+
+        if (attacker.isPlayer) {
+          sound.play(targetOwnerId === -1 ? 'expand' : 'attack');
+          if (isNavalLanding) {
+            showToast(`Amphibious landing launched with ${fmtNum(troopsToSend)} troops!`, 'info');
+          }
+        }
+        return true;
+      }
+
+      // Trigger auto-expansion into adjacent neutral land
+      function triggerAutoExpand(nationId) {
+        return launchFrontlineWave(nationId, -1, -1);
+      }
+
+      function processWaves(dt) {
+        const speedFactor = state.speed;
+        for (let w = state.waves.length - 1; w >= 0; w--) {
+          const wave = state.waves[w];
+          const attacker = state.nations[wave.attackerId];
+          if (!attacker || !attacker.alive || wave.troops <= 1 || wave.queue.length === 0) {
+            // Return surviving troops to attacker reserve
+            if (attacker && attacker.alive && wave.troops > 0) {
+              attacker.troops = Math.min(attacker.troopCap, attacker.troops + wave.troops);
+            }
+            state.waves.splice(w, 1);
+            continue;
+          }
+
+          let stepInterval = wave.isNaval ? 0.055 : 0.038;
+          if (attacker.techs.has('mil_logistics')) stepInterval *= 0.82;
+          if (wave.isNaval && attacker.techs.has('str_amphib')) stepInterval *= 0.72;
+
+          wave.stepTimer += dt * speedFactor;
+          let steps = 0;
+          while (wave.stepTimer >= stepInterval && steps < 6 && wave.queue.length > 0 && wave.troops > 1) {
+            wave.stepTimer -= stepInterval;
+            steps++;
+
+            const tileIdx = wave.queue.shift();
+            const currentOwner = state.owner[tileIdx];
+
+            // Skip if already owned by attacker or water
+            if (currentOwner === wave.attackerId || isWater(state.terrain[tileIdx])) continue;
+
+            // Only push into intended targetOwnerId (or neutral)
+            if (wave.targetOwnerId !== -1 && currentOwner !== wave.targetOwnerId && currentOwner !== -1) {
+              continue;
+            }
+
+            const terrainMeta = TERRAIN_META[state.terrain[tileIdx]];
+            const atkMult = getAttackMultiplier(attacker);
+
+            if (currentOwner === -1) {
+              // Claiming neutral wilderness
+              const cost = (14 * terrainMeta.moveCost) / atkMult;
+              if (wave.troops >= cost) {
+                wave.troops -= cost;
+                state.owner[tileIdx] = wave.attackerId;
+                spawnCaptureEffect(tileIdx, attacker.color, false);
+
+                // Expand wave along neighboring neutral tiles
+                const n4 = getNeighbors4(tileIdx);
+                for (const nb of n4) {
+                  if (!wave.visited.has(nb) && !isWater(state.terrain[nb]) && state.owner[nb] === -1) {
+                    wave.visited.add(nb);
+                    wave.queue.push(nb);
+                  }
+                }
+              } else {
+                wave.troops = 0;
+              }
+            } else {
+              // Frontline Combat against an enemy nation!
+              const defender = state.nations[currentOwner];
+              if (!defender) {
+                state.owner[tileIdx] = wave.attackerId;
+                continue;
+              }
+
+              const defMult = getDefenseMultiplier(defender, tileIdx);
+              // Defender local garrison density based on defender's total troops / tiles
+              const localGarrison = Math.max(12, (defender.troops / Math.max(1, defender.tilesCount)) * 1.15);
+              const effectiveDefCost = (localGarrison * defMult) / atkMult;
+
+              if (wave.troops > effectiveDefCost) {
+                wave.troops -= effectiveDefCost * 0.78;
+                defender.troops = Math.max(0, defender.troops - localGarrison * 0.65);
+
+                const wasCapital = state.isCapital[tileIdx] === 1;
+                state.owner[tileIdx] = wave.attackerId;
+                spawnCaptureEffect(tileIdx, attacker.color, true);
+
+                // Destroy or capture building
+                if (state.building[tileIdx] === 'bunker' || state.building[tileIdx] === 'silo') {
+                  state.building[tileIdx] = null;
+                }
+
+                // Capital capture triggers massive collapse & gold loot!
+                if (wasCapital) {
+                  state.isCapital[tileIdx] = 0;
+                  handleCapitalCaptured(attacker, defender, tileIdx);
+                }
+
+                // Continue pushing deeper into defender's territory
+                const n4 = getNeighbors4(tileIdx);
+                for (const nb of n4) {
+                  if (!wave.visited.has(nb) && !isWater(state.terrain[nb]) && state.owner[nb] === currentOwner) {
+                    wave.visited.add(nb);
+                    wave.queue.push(nb);
+                  }
+                }
+              } else {
+                // Attack stalled at strong defense line!
+                defender.troops = Math.max(0, defender.troops - (wave.troops * atkMult) / defMult * 0.5);
+                wave.troops = 0;
+                spawnCaptureEffect(tileIdx, '#ffffff', true);
+              }
+            }
+          }
+        }
+      }
+
+      function handleCapitalCaptured(attacker, defender, capTile) {
+        const loot = Math.round(defender.gold * 0.65 + 150);
+        attacker.gold += loot;
+        defender.gold = Math.round(defender.gold * 0.25);
+
+        // Relocate defender capital if they still have tiles, else annex entire nation
+        let remainingTiles = [];
+        for (let i = 0; i < GRID_W * GRID_H; i++) {
+          if (state.owner[i] === defender.id) remainingTiles.push(i);
+        }
+
+        if (remainingTiles.length <= 8) {
+          // Total collapse & annexation!
+          for (const ti of remainingTiles) {
+            state.owner[ti] = attacker.id;
+          }
+          defender.alive = false;
+          defender.tilesCount = 0;
+          if (attacker.isPlayer) {
+            state.stats.annexed++;
+            sound.play('annex');
+            showToast(`ANNEXED ${defender.name}! Looted +${fmtNum(loot)} Gold!`, 'success');
+          }
+        } else {
+          // Pick new capital for defender
+          const newCap = remainingTiles[(Math.random() * remainingTiles.length) | 0];
+          defender.capitalTile = newCap;
+          state.isCapital[newCap] = 1;
+          if (attacker.isPlayer) {
+            sound.play('annex');
+            showToast(`Captured ${defender.name}'s Capital! Looted +${fmtNum(loot)} Gold!`, 'success');
+          }
+        }
+      }
+
+      function spawnCaptureEffect(tileIdx, color, isBattle) {
+        if (state.effects.length > 220) return;
+        state.effects.push({
+          x: (tileIdx % GRID_W) + 0.5,
+          y: ((tileIdx / GRID_W) | 0) + 0.5,
+          color,
+          isBattle,
+          life: isBattle ? 0.42 : 0.25,
+          maxLife: isBattle ? 0.42 : 0.25
+        });
+      }
+
+      /* ===================================================================
+       * 9. BALLISTIC MISSILE STRIKES
+       * =================================================================== */
+      function getMissileCost(nation) {
+        let cost = 250;
+        if (nation.techs.has('str_guidance')) cost = Math.round(cost * 0.65);
+        return cost;
+      }
+
+      function launchBallisticMissile(attackerId, targetTile) {
+        const attacker = state.nations[attackerId];
+        if (!attacker || !attacker.alive) return false;
+
+        // Find a silo owned by attacker
+        let siloTile = -1;
+        for (let i = 0; i < GRID_W * GRID_H; i++) {
+          if (state.owner[i] === attackerId && state.building[i] === 'silo') {
+            siloTile = i;
+            break;
+          }
+        }
+
+        if (siloTile === -1) {
+          if (attacker.isPlayer) showToast('Build a Missile Silo (E) before launching strikes!', 'warn');
+          return false;
+        }
+
+        const cost = getMissileCost(attacker);
+        if (attacker.gold < cost) {
+          if (attacker.isPlayer) showToast(`Need ${cost} Gold to fuel ballistic missile!`, 'warn');
+          return false;
+        }
+
+        attacker.gold -= cost;
+        sound.play('missile');
+
+        state.missiles.push({
+          attackerId,
+          sx: (siloTile % GRID_W) + 0.5,
+          sy: ((siloTile / GRID_W) | 0) + 0.5,
+          tx: (targetTile % GRID_W) + 0.5,
+          ty: ((targetTile / GRID_W) | 0) + 0.5,
+          targetTile,
+          progress: 0
+        });
+
+        if (attacker.isPlayer) {
+          showToast('Tactical Ballistic Missile away!', 'danger');
+        }
+        return true;
+      }
+
+      function processMissiles(dt) {
+        for (let m = state.missiles.length - 1; m >= 0; m--) {
+          const mis = state.missiles[m];
+          mis.progress += dt * state.speed * 1.15;
+          if (mis.progress >= 1) {
+            detonateMissile(mis);
+            state.missiles.splice(m, 1);
+          }
+        }
+      }
+
+      function detonateMissile(mis) {
+        const attacker = state.nations[mis.attackerId];
+        const radius = attacker && attacker.techs.has('mil_artillery') ? 3.4 : 2.5;
+        const cx = mis.targetTile % GRID_W;
+        const cy = (mis.targetTile / GRID_W) | 0;
+
+        const hitNations = new Set();
+
+        for (let dy = -4; dy <= 4; dy++) {
+          for (let dx = -4; dx <= 4; dx++) {
+            if (dx * dx + dy * dy > radius * radius) continue;
+            const nx = cx + dx;
+            const ny = cy + dy;
+            if (!inBounds(nx, ny)) continue;
+            const ti = idx(nx, ny);
+            const ownerId = state.owner[ti];
+
+            spawnCaptureEffect(ti, '#fb7185', true);
+
+            if (ownerId >= 0 && ownerId !== mis.attackerId) {
+              hitNations.add(ownerId);
+              // Destroy buildings in blast zone
+              if (state.building[ti]) {
+                state.building[ti] = null;
+              }
+              // Neutralize tile if weak
+              if (Math.random() < 0.55 && !state.isCapital[ti]) {
+                state.owner[ti] = -1;
+              }
+            }
+          }
+        }
+
+        // Inflict heavy troop casualties on hit nations
+        for (const nid of hitNations) {
+          const victim = state.nations[nid];
+          if (victim && victim.alive) {
+            const lethality = attacker && attacker.techs.has('str_guidance') ? 0.34 : 0.24;
+            victim.troops = Math.max(0, victim.troops * (1 - lethality));
+            setRelation(mis.attackerId, nid, 'war');
+          }
+        }
+      }
+
+      /* ===================================================================
+       * 10. ECONOMY, INFRASTRUCTURE & RESEARCH TICK
+       * =================================================================== */
+      function getBuildingCost(nation, buildId) {
+        const meta = BUILDINGS[buildId];
+        const count = nation.buildingCounts[buildId] || 0;
+        let cost = meta.baseCost * Math.pow(meta.scale, count) * nation.ideology.buildCostMult;
+        return Math.round(cost);
+      }
+
+      function placeBuildingOnTile(nationId, tileIdx, buildId) {
+        const nation = state.nations[nationId];
+        const meta = BUILDINGS[buildId];
+        if (!nation || !meta) return false;
+
+        if (state.owner[tileIdx] !== nationId) {
+          if (nation.isPlayer) showToast('You can only construct inside your own borders!', 'warn');
+          return false;
+        }
+        if (isWater(state.terrain[tileIdx]) || state.terrain[tileIdx] === TERRAIN.MOUNTAINS) {
+          if (nation.isPlayer) showToast('Cannot construct on Water or Peaks!', 'warn');
+          return false;
+        }
+        if (meta.coastalOnly && !isCoastalTile(tileIdx)) {
+          if (nation.isPlayer) showToast('Ports must be built on coastal land tiles!', 'warn');
+          return false;
+        }
+        if (state.building[tileIdx]) {
+          if (nation.isPlayer) showToast('This sector already has an installation!', 'warn');
+          return false;
+        }
+
+        const cost = getBuildingCost(nation, buildId);
+        if (nation.gold < cost) {
+          if (nation.isPlayer) showToast(`Insufficient Gold (${cost} required)!`, 'warn');
+          return false;
+        }
+
+        nation.gold -= cost;
+        state.building[tileIdx] = buildId;
+        nation.buildingCounts[buildId] = (nation.buildingCounts[buildId] || 0) + 1;
+
+        if (nation.isPlayer) {
+          sound.play('build');
+          showToast(`${meta.name} constructed!`, 'success');
+          renderBuildMenu();
+        }
+        return true;
+      }
+
+      function unlockTech(nationId, techId) {
+        const nation = state.nations[nationId];
+        const tech = TECHS.find(t => t.id === techId);
+        if (!nation || !tech || nation.techs.has(techId)) return false;
+        if (tech.req && !nation.techs.has(tech.req)) return false;
+        if (nation.research < tech.cost) {
+          if (nation.isPlayer) showToast(`Need ${tech.cost} Research Points!`, 'warn');
+          return false;
+        }
+
+        nation.research -= tech.cost;
+        nation.techs.add(techId);
+        if (nation.isPlayer) {
+          sound.play('annex');
+          showToast(`Researched: ${tech.name}!`, 'success');
+          renderTechTree();
+        }
+        return true;
+      }
+
+      function computeNationRates(nation) {
+        let basePopCap = 300;
+        let baseTroopCap = 450;
+        let bonusGold = 0;
+        let bonusTroops = 0;
+        let oreOilBonus = 0;
+
+        const extractionMult = nation.techs.has('eco_extraction') ? 2.0 : 1.0;
+        const industryMult = nation.techs.has('eco_industry') ? 1.25 : 1.0;
+        const autoMult = nation.techs.has('eco_automation') ? 1.30 : 1.0;
+        const hegemonyMult = nation.techs.has('str_hegemony') ? 1.20 : 1.0;
+
+        // Scan owned tiles
+        for (let i = 0; i < GRID_W * GRID_H; i++) {
+          if (state.owner[i] !== nation.id) continue;
+          const t = state.terrain[i];
+          basePopCap += TERRAIN_META[t].popCap;
+          baseTroopCap += 14;
+
+          const node = state.nodes[i];
+          if (node === NODE.GOLD_ORE || node === NODE.COASTAL_OIL) {
+            oreOilBonus += 9 * extractionMult;
+          }
+
+          const b = state.building[i];
+          if (b === 'farm') {
+            basePopCap += 95;
+          } else if (b === 'factory') {
+            const onNode = (node === NODE.GOLD_ORE || node === NODE.COASTAL_OIL);
+            bonusGold += (onNode ? 28 : 14) * industryMult;
+          } else if (b === 'barracks') {
+            baseTroopCap += 460;
+            bonusTroops += 8;
+          } else if (b === 'port') {
+            bonusGold += 12 * industryMult;
+          }
+        }
+
+        basePopCap = Math.round(basePopCap * autoMult);
+        const draftRatio = nation.isPlayer ? (state.conscriptPct / 100) : nation.conscriptRate;
+
+        // Tax gold comes from civilians not drafted into military + factories/nodes
+        const taxGold = (nation.pop * 0.016) * (1 - draftRatio * 0.55);
+        const goldRate = (taxGold + bonusGold + oreOilBonus + 4) * nation.ideology.goldMult * hegemonyMult * nation.diffMult;
+
+        // Troop generation comes from conscription of population + barracks
+        const conscriptTroops = (nation.pop * 0.022) * draftRatio * nation.ideology.manpowerMult;
+        const troopRate = (conscriptTroops + bonusTroops + 3) * hegemonyMult * nation.diffMult;
+
+        // Research generation scales with territory + population + ideology
+        let researchRate = (1.2 + nation.tilesCount * 0.035 + nation.pop * 0.0004) * nation.ideology.researchMult * hegemonyMult;
+        if (nation.techs.has('eco_automation')) researchRate *= 1.20;
+
+        return { popCap: basePopCap, troopCap: baseTroopCap, goldRate, troopRate, researchRate };
+      }
+
+      function tickEconomy(dt) {
+        const effDt = dt * state.speed;
+        for (const nation of state.nations) {
+          if (!nation.alive) continue;
+
+          // Check if nation lost all tiles
+          if (nation.tilesCount <= 0) {
+            nation.alive = false;
+            continue;
+          }
+
+          const rates = computeNationRates(nation);
+          nation.popCap = rates.popCap;
+          nation.troopCap = rates.troopCap;
+
+          // Logistic population growth
+          const popGrowth = (nation.pop * 0.028 + 6) * (1 - nation.pop / Math.max(1, nation.popCap)) * nation.ideology.popGrowthMult;
+          nation.pop = Math.max(50, Math.min(nation.popCap, nation.pop + popGrowth * effDt));
+
+          nation.gold += rates.goldRate * effDt;
+          nation.troops = Math.min(nation.troopCap, nation.troops + rates.troopRate * effDt);
+          nation.research += rates.researchRate * effDt;
+
+          if (nation.isPlayer) {
+            state.stats.peakGold = Math.max(state.stats.peakGold, Math.round(nation.gold));
+            nation._lastRates = rates;
+          }
+        }
+      }
+
+      /* ===================================================================
+       * 11. TERRITORY & LARGEST CLUSTER CALCULATION (FOR LABELS & VICTORY)
+       * =================================================================== */
+      function recomputeTerritoryStats() {
+        for (const n of state.nations) {
+          n.tilesCount = 0;
+          n.largestClusterCenter = { x: 0, y: 0, size: 0 };
+        }
+
+        const visited = new Uint8Array(GRID_W * GRID_H);
+
+        for (let i = 0; i < GRID_W * GRID_H; i++) {
+          const nid = state.owner[i];
+          if (nid < 0 || !state.nations[nid] || !state.nations[nid].alive) continue;
+
+          state.nations[nid].tilesCount++;
+
+          if (!visited[i]) {
+            // BFS to find contiguous cluster size & centroid
+            const queue = [i];
+            visited[i] = 1;
+            let sumX = 0;
+            let sumY = 0;
+            let count = 0;
+
+            while (queue.length > 0) {
+              const curr = queue.pop();
+              sumX += (curr % GRID_W) + 0.5;
+              sumY += ((curr / GRID_W) | 0) + 0.5;
+              count++;
+
+              const n4 = getNeighbors4(curr);
+              for (const nb of n4) {
+                if (!visited[nb] && state.owner[nb] === nid) {
+                  visited[nb] = 1;
+                  queue.push(nb);
+                }
+              }
+            }
+
+            if (count > state.nations[nid].largestClusterCenter.size) {
+              state.nations[nid].largestClusterCenter = {
+                x: sumX / count,
+                y: sumY / count,
+                size: count
+              };
+            }
+          }
+        }
+
+        // Check victory or defeat conditions
+        if (state.phase === 'playing') {
+          const player = state.nations[0];
+          if (!player || !player.alive || player.tilesCount === 0) {
+            endCampaign(false, 'DEFEAT — CAPITAL FALLEN', 'Your nation was overwhelmed and absorbed into rival empires.');
+            return;
+          }
+
+          for (const n of state.nations) {
+            if (!n.alive) continue;
+            const share = n.tilesCount / state.totalLandTiles;
+            if (share >= VICTORY_LAND_RATIO) {
+              if (n.isPlayer) {
+                endCampaign(true, 'TOTAL HEGEMONY', `${n.name} controls ${(share * 100).toFixed(1)}% of the world and dominates the theater.`);
+              } else {
+                endCampaign(false, `HEGEMONY LOST TO ${n.name.toUpperCase()}`, `${n.name} seized ${(share * 100).toFixed(1)}% of world territory.`);
+              }
+              return;
+            }
+          }
+        }
+      }
+
+      function endCampaign(isVictory, title, subtitle) {
+        state.phase = 'ended';
+        state.speed = 0;
+        const player = state.nations[0];
+        const share = player ? ((player.tilesCount / state.totalLandTiles) * 100).toFixed(1) : '0.0';
+
+        const badge = document.getElementById('endGameBadge');
+        badge.textContent = isVictory ? 'Victory Achieved' : 'Campaign Terminated';
+        badge.className = isVictory
+          ? 'inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-widest mb-3 bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
+          : 'inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-widest mb-3 bg-rose-500/20 text-rose-300 border border-rose-400/40';
+
+        document.getElementById('endGameTitle').textContent = title;
+        document.getElementById('endGameSubtitle').textContent = subtitle;
+        document.getElementById('statLandPct').textContent = `${share}%`;
+        document.getElementById('statKills').textContent = state.stats.annexed;
+        document.getElementById('statGold').textContent = fmtNum(state.stats.peakGold);
+        document.getElementById('statTime').textContent = fmtTime(state.time);
+        document.getElementById('endGameModal').classList.remove('hidden');
+      }
+
+      /* ===================================================================
+       * 12. AI STRATEGIC COMMAND ENGINE
+       * =================================================================== */
+      function tickAI(dt) {
+        const effDt = dt * state.speed;
+        for (let nid = 1; nid < state.nations.length; nid++) {
+          const ai = state.nations[nid];
+          if (!ai.alive) continue;
+
+          ai.aiTimer -= effDt;
+          if (ai.aiTimer > 0) continue;
+          ai.aiTimer = (state.settings.difficulty === 'brutal' ? 1.1 : 1.7) + Math.random() * 1.1;
+
+          // 1. Tech Research
+          for (const t of TECHS) {
+            if (!ai.techs.has(t.id) && (!t.req || ai.techs.has(t.req)) && ai.research >= t.cost) {
+              unlockTech(nid, t.id);
+              break;
+            }
+          }
+
+          // 2. Construct Infrastructure if Gold is healthy
+          if (ai.gold > 220) {
+            const ownedTiles = [];
+            for (let i = 0; i < GRID_W * GRID_H; i++) {
+              if (state.owner[i] === nid && !state.building[i] && state.terrain[i] !== TERRAIN.MOUNTAINS) {
+                ownedTiles.push(i);
+              }
+            }
+            if (ownedTiles.length > 0) {
+              const pick = ownedTiles[(Math.random() * ownedTiles.length) | 0];
+              const choices = ['factory', 'barracks', 'farm', 'bunker'];
+              if (isCoastalTile(pick)) choices.push('port');
+              const bType = choices[(Math.random() * choices.length) | 0];
+              placeBuildingOnTile(nid, pick, bType);
+            }
+          }
+
+          // 3. Scan neighboring territories (neutral & foreign)
+          let hasNeutralBorder = false;
+          const neighborNations = new Set();
+
+          for (let i = 0; i < GRID_W * GRID_H; i++) {
+            if (state.owner[i] !== nid) continue;
+            const n4 = getNeighbors4(i);
+            for (const nb of n4) {
+              if (isWater(state.terrain[nb])) continue;
+              const o = state.owner[nb];
+              if (o === -1) hasNeutralBorder = true;
+              else if (o !== nid) neighborNations.add(o);
+            }
+          }
+
+          // Prioritize claiming neutral land when troops > 35% cap
+          if (hasNeutralBorder && ai.troops > ai.troopCap * 0.30) {
+            triggerAutoExpand(nid);
+            continue;
+          }
+
+          // Otherwise evaluate attacking weaker neighbors
+          if (ai.troops > ai.troopCap * 0.45 && neighborNations.size > 0) {
+            let bestTarget = -1;
+            let bestScore = -999;
+
+            for (const targetId of neighborNations) {
+              const target = state.nations[targetId];
+              if (!target || !target.alive) continue;
+              const rel = getRelation(nid, targetId);
+              if (rel === 'pact' && Math.random() < 0.88) continue;
+
+              const ratio = ai.troops / Math.max(80, target.troops);
+              const score = ratio + (rel === 'war' ? 0.5 : 0);
+              if (score > 1.15 && score > bestScore) {
+                bestScore = score;
+                bestTarget = targetId;
+              }
+            }
+
+            if (bestTarget >= 0) {
+              launchFrontlineWave(nid, bestTarget, -1);
+            }
+          }
+        }
+      }
+
+      /* ===================================================================
+       * 13. HTML5 CANVAS RENDERING ENGINE
+       * =================================================================== */
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(window.innerWidth * dpr);
+        canvas.height = Math.floor(window.innerHeight * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function getBaseTileSize() {
+        const fitW = (window.innerWidth * 0.94) / GRID_W;
+        const fitH = (window.innerHeight * 0.82) / GRID_H;
+        return Math.max(7, Math.min(fitW, fitH));
+      }
+
+      function screenToTile(sx, sy) {
+        const ts = getBaseTileSize() * state.cam.zoom;
+        const mapW = GRID_W * ts;
+        const mapH = GRID_H * ts;
+        const originX = (window.innerWidth - mapW) / 2 + state.cam.x;
+        const originY = (window.innerHeight - mapH) / 2 + state.cam.y;
+
+        const gx = Math.floor((sx - originX) / ts);
+        const gy = Math.floor((sy - originY) / ts);
+        if (!inBounds(gx, gy)) return -1;
+        return idx(gx, gy);
+      }
+
+      function centerCameraOnTile(tileIdx) {
+        const tx = (tileIdx % GRID_W) + 0.5;
+        const ty = ((tileIdx / GRID_W) | 0) + 0.5;
+        state.cam.zoom = 1.45;
+        const ts = getBaseTileSize() * state.cam.zoom;
+        state.cam.x = (GRID_W * 0.5 - tx) * ts;
+        state.cam.y = (GRID_H * 0.5 - ty) * ts;
+      }
+
+      function renderMap() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+
+        // Deep tactical ocean background
+        ctx.fillStyle = '#070b12';
+        ctx.fillRect(0, 0, w, h);
+
+        const ts = getBaseTileSize() * state.cam.zoom;
+        const mapW = GRID_W * ts;
+        const mapH = GRID_H * ts;
+        const originX = (w - mapW) / 2 + state.cam.x;
+        const originY = (h - mapH) / 2 + state.cam.y;
+
+        // Frustum culling bounds
+        const startX = Math.max(0, Math.floor(-originX / ts));
+        const endX = Math.min(GRID_W - 1, Math.ceil((w - originX) / ts));
+        const startY = Math.max(0, Math.floor(-originY / ts));
+        const endY = Math.min(GRID_H - 1, Math.ceil((h - originY) / ts));
+
+        const terrainMode = state.showTerrainOverlay || state.tempTerrainPeek || state.phase === 'foothold';
+
+        // 1. Draw Terrain & Nation Fill
+        for (let y = startY; y <= endY; y++) {
+          const py = originY + y * ts;
+          for (let x = startX; x <= endX; x++) {
+            const px = originX + x * ts;
+            const i = idx(x, y);
+            const t = state.terrain[i];
+            const ownerId = state.owner[i];
+            const checker = (x + y) & 1;
+
+            if (isWater(t)) {
+              ctx.fillStyle = checker ? TERRAIN_META[t].color : TERRAIN_META[t].altColor;
+              ctx.fillRect(px, py, ts + 0.4, ts + 0.4);
+              continue;
+            }
+
+            // Land tile
+            if (ownerId >= 0 && !terrainMode && state.nations[ownerId]) {
+              ctx.fillStyle = state.nations[ownerId].color;
+              ctx.fillRect(px, py, ts + 0.4, ts + 0.4);
+
+              // Subtle elevation shading overlay on owned territory
+              if (t === TERRAIN.MOUNTAINS) {
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.36)';
+                ctx.fillRect(px, py, ts + 0.4, ts + 0.4);
+              } else if (t === TERRAIN.HILLS) {
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
+                ctx.fillRect(px, py, ts + 0.4, ts + 0.4);
+              }
+            } else {
+              // Neutral land or Terrain Overlay mode
+              ctx.fillStyle = checker ? TERRAIN_META[t].color : TERRAIN_META[t].altColor;
+              ctx.fillRect(px, py, ts + 0.4, ts + 0.4);
+
+              if (ownerId >= 0 && terrainMode && state.nations[ownerId]) {
+                ctx.fillStyle = state.nations[ownerId].color + '55';
+                ctx.fillRect(px, py, ts + 0.4, ts + 0.4);
+              }
+            }
+
+            // Foothold valid site highlight
+            if (state.phase === 'foothold' && t !== TERRAIN.MOUNTAINS) {
+              if (i === state.hoveredTile) {
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.65)';
+                ctx.fillRect(px, py, ts, ts);
+              }
+            }
+          }
+        }
+
+        // 2. Crisp Nation Borders & Coastlines
+        ctx.lineWidth = Math.max(1.2, ts * 0.13);
+        for (let y = startY; y <= endY; y++) {
+          const py = originY + y * ts;
+          for (let x = startX; x <= endX; x++) {
+            const px = originX + x * ts;
+            const i = idx(x, y);
+            const ownerId = state.owner[i];
+            if (ownerId < 0) continue;
+
+            const isPlayer = ownerId === 0;
+            ctx.strokeStyle = isPlayer ? '#ffffff' : 'rgba(10, 15, 25, 0.78)';
+
+            ctx.beginPath();
+            // Top
+            if (y === 0 || state.owner[i - GRID_W] !== ownerId) {
+              ctx.moveTo(px, py);
+              ctx.lineTo(px + ts, py);
+            }
+            // Bottom
+            if (y === GRID_H - 1 || state.owner[i + GRID_W] !== ownerId) {
+              ctx.moveTo(px, py + ts);
+              ctx.lineTo(px + ts, py + ts);
+            }
+            // Left
+            if (x === 0 || state.owner[i - 1] !== ownerId) {
+              ctx.moveTo(px, py);
+              ctx.lineTo(px, py + ts);
+            }
+            // Right
+            if (x === GRID_W - 1 || state.owner[i + 1] !== ownerId) {
+              ctx.moveTo(px + ts, py);
+              ctx.lineTo(px + ts, py + ts);
+            }
+            ctx.stroke();
+          }
+        }
+
+        // 3. Resource Nodes, Buildings & Capitals
+        for (let y = startY; y <= endY; y++) {
+          const py = originY + y * ts;
+          for (let x = startX; x <= endX; x++) {
+            const px = originX + x * ts;
+            const i = idx(x, y);
+            const node = state.nodes[i];
+            const b = state.building[i];
+            const isCap = state.isCapital[i] === 1;
+
+            // Resource Nodes
+            if (node !== NODE.NONE && ts >= 6) {
+              ctx.beginPath();
+              ctx.arc(px + ts * 0.5, py + ts * 0.5, Math.max(2.2, ts * 0.24), 0, Math.PI * 2);
+              ctx.fillStyle = node === NODE.GOLD_ORE ? '#fbbf24' : '#22d3ee';
+              ctx.fill();
+              ctx.lineWidth = 1;
+              ctx.strokeStyle = '#0f172a';
+              ctx.stroke();
+            }
+
+            // Buildings
+            if (b && ts >= 7) {
+              ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+              ctx.beginPath();
+              ctx.roundRect(px + ts * 0.14, py + ts * 0.14, ts * 0.72, ts * 0.72, 3);
+              ctx.fill();
+
+              if (ts >= 11) {
+                ctx.font = `${Math.floor(ts * 0.58)}px sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(BUILDINGS[b].icon, px + ts * 0.5, py + ts * 0.54);
+              } else {
+                ctx.fillStyle = '#f8fafc';
+                ctx.fillRect(px + ts * 0.32, py + ts * 0.32, ts * 0.36, ts * 0.36);
+              }
+            }
+
+            // Capital Star
+            if (isCap) {
+              const cx = px + ts * 0.5;
+              const cy = py + ts * 0.5;
+              const r = Math.max(4, ts * 0.42);
+              ctx.fillStyle = '#fef08a';
+              ctx.strokeStyle = '#090d14';
+              ctx.lineWidth = 1.5;
+              ctx.beginPath();
+              for (let s = 0; s < 5; s++) {
+                const ang1 = (s * 4 * Math.PI) / 5 - Math.PI / 2;
+                const ang2 = ((s * 4 + 2) * Math.PI) / 5 - Math.PI / 2;
+                if (s === 0) ctx.moveTo(cx + Math.cos(ang1) * r, cy + Math.sin(ang1) * r);
+                else ctx.lineTo(cx + Math.cos(ang1) * r, cy + Math.sin(ang1) * r);
+                ctx.lineTo(cx + Math.cos(ang2) * (r * 0.45), cy + Math.sin(ang2) * (r * 0.45));
+              }
+              ctx.closePath();
+              ctx.fill();
+              ctx.stroke();
+            }
+          }
+        }
+
+        // 4. Active Capture & Frontline Battle Effects
+        for (let e = state.effects.length - 1; e >= 0; e--) {
+          const eff = state.effects[e];
+          const alpha = Math.max(0, eff.life / eff.maxLife);
+          const px = originX + eff.x * ts;
+          const py = originY + eff.y * ts;
+
+          ctx.save();
+          ctx.globalAlpha = alpha * 0.85;
+          ctx.fillStyle = eff.isBattle ? '#fb7185' : '#ffffff';
+          const rad = ts * (eff.isBattle ? 0.65 : 0.45) * (1.2 - alpha * 0.4);
+          ctx.beginPath();
+          ctx.arc(px, py, Math.max(2, rad), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 5. Ballistic Missiles in Flight
+        for (const mis of state.missiles) {
+          const p = mis.progress;
+          const arcLift = Math.sin(p * Math.PI) * 55 * state.cam.zoom;
+          const cx = originX + (mis.sx + (mis.tx - mis.sx) * p) * ts;
+          const cy = originY + (mis.sy + (mis.ty - mis.sy) * p) * ts - arcLift;
+
+          // Target reticle
+          const tx = originX + mis.tx * ts;
+          const ty = originY + mis.ty * ts;
+          ctx.strokeStyle = 'rgba(244, 63, 94, 0.8)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(tx, ty, ts * 1.6, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Warhead trail
+          ctx.fillStyle = '#f43f5e';
+          ctx.beginPath();
+          ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 6. Hovered Sector / Blast Radius Preview
+        if (state.hoveredTile >= 0) {
+          const hx = state.hoveredTile % GRID_W;
+          const hy = (state.hoveredTile / GRID_W) | 0;
+          const px = originX + hx * ts;
+          const py = originY + hy * ts;
+
+          if (state.missileTargeting) {
+            ctx.strokeStyle = '#f43f5e';
+            ctx.fillStyle = 'rgba(244, 63, 94, 0.22)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(px + ts * 0.5, py + ts * 0.5, ts * 2.8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          } else {
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.6;
+            ctx.strokeRect(px, py, ts, ts);
+          }
+        }
+
+        // 7. Nation Names & Troop Strength Rendered Over Largest Territory
+        if (state.phase === 'playing' || state.phase === 'ended') {
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+
+          for (const n of state.nations) {
+            if (!n.alive || n.largestClusterCenter.size < 3) continue;
+            const cx = originX + n.largestClusterCenter.x * ts;
+            const cy = originY + n.largestClusterCenter.y * ts;
+
+            if (cx < -100 || cx > w + 100 || cy < -60 || cy > h + 60) continue;
+
+            const fontSize = Math.max(9, Math.min(22, Math.sqrt(n.largestClusterCenter.size) * ts * 0.24));
+            ctx.font = `800 ${Math.round(fontSize)}px Inter, sans-serif`;
+
+            // Text shadow/outline for legibility
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = 'rgba(9, 13, 20, 0.88)';
+            ctx.strokeText(n.name, cx, cy - fontSize * 0.45);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(n.name, cx, cy - fontSize * 0.45);
+
+            // Troop count sub-label
+            const subSize = Math.max(8, Math.round(fontSize * 0.72));
+            ctx.font = `700 ${subSize}px "JetBrains Mono", monospace`;
+            const troopLabel = fmtNum(n.troops);
+            ctx.strokeText(troopLabel, cx, cy + fontSize * 0.48);
+            ctx.fillStyle = n.isPlayer ? '#7dd3fc' : '#e2e8f0';
+            ctx.fillText(troopLabel, cx, cy + fontSize * 0.48);
+          }
+        }
+      }
+
+      /* ===================================================================
+       * 14. UI RENDERERS & INTERACTION HANDLERS
+       * =================================================================== */
+      function initSetupUI() {
+        const mapSel = document.getElementById('mapSelector');
+        mapSel.innerHTML = THEATERS.map(t => `
+          <button type="button" data-theater="${t.id}" class="theater-card text-left p-3 rounded-xl border transition ${
+            state.settings.theater === t.id
+              ? 'border-sky-400 bg-sky-500/15 shadow-inner'
+              : 'border-slate-700/80 bg-slate-900/80 hover:border-slate-500'
+          }">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-white">${t.name}</span>
+              <span class="text-[10px] px-1.5 py-0.2 rounded bg-slate-800 text-sky-300 font-semibold">${t.tag}</span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1 leading-snug">${t.desc}</p>
+          </button>
+        `).join('');
+
+        mapSel.querySelectorAll('.theater-card').forEach(btn => {
+          btn.addEventListener('click', () => {
+            sound.play('click');
+            state.settings.theater = btn.dataset.theater;
+            initSetupUI();
+          });
+        });
+
+        const ideoSel = document.getElementById('ideologySelector');
+        ideoSel.innerHTML = IDEOLOGIES.map(ideo => `
+          <button type="button" data-ideo="${ideo.id}" class="ideo-card text-left p-3 rounded-xl border transition ${
+            state.settings.ideology === ideo.id
+              ? 'border-sky-400 bg-sky-500/15'
+              : 'border-slate-700/80 bg-slate-900/80 hover:border-slate-500'
+          }">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-white flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full" style="background:${ideo.color}"></span>
+                ${ideo.name}
+              </span>
+              ${state.settings.ideology === ideo.id ? '<span class="text-[10px] font-bold text-sky-300">SELECTED</span>' : ''}
+            </div>
+            <div class="flex flex-wrap gap-1.5 mt-1.5">
+              ${ideo.bonuses.map(b => `<span class="text-[10px] px-2 py-0.5 rounded-md bg-slate-800/90 text-slate-200 font-medium">${b}</span>`).join('')}
+            </div>
+          </button>
+        `).join('');
+
+        ideoSel.querySelectorAll('.ideo-card').forEach(btn => {
+          btn.addEventListener('click', () => {
+            sound.play('click');
+            state.settings.ideology = btn.dataset.ideo;
+            initSetupUI();
+          });
+        });
+      }
+
+      function renderBuildMenu() {
+        const player = state.nations[0];
+        if (!player) return;
+        const grid = document.getElementById('buildItemsGrid');
+        grid.innerHTML = Object.values(BUILDINGS).map(b => {
+          const cost = getBuildingCost(player, b.id);
+          const canAfford = player.gold >= cost;
+          const active = state.selectedBuildType === b.id;
+          return `
+            <button type="button" data-build="${b.id}" class="build-item-btn text-left p-2.5 rounded-xl border transition ${
+              active
+                ? 'border-amber-400 bg-amber-500/20'
+                : canAfford
+                  ? 'border-slate-700 bg-slate-900/90 hover:border-amber-400/60'
+                  : 'border-slate-800 bg-slate-950/60 opacity-60'
+            }">
+              <div class="flex items-center justify-between">
+                <span class="text-base">${b.icon}</span>
+                <span class="text-xs font-mono-num font-bold ${canAfford ? 'text-amber-300' : 'text-rose-400'}">⛃ ${cost}</span>
+              </div>
+              <div class="text-xs font-bold text-white mt-1">${b.name}</div>
+              <div class="text-[10px] text-slate-400 leading-tight mt-0.5">${b.desc}</div>
+            </button>
+          `;
+        }).join('');
+
+        grid.querySelectorAll('.build-item-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            sound.play('click');
+            const bId = btn.dataset.build;
+            state.selectedBuildType = (state.selectedBuildType === bId) ? null : bId;
+            state.missileTargeting = false;
+            renderBuildMenu();
+          });
+        });
+      }
+
+      function renderTechTree() {
+        const player = state.nations[0];
+        if (!player) return;
+        document.getElementById('techDrawerPts').textContent = Math.floor(player.research);
+        const branches = ['Military', 'Economy', 'Strategic'];
+        const grid = document.getElementById('techTreeGrid');
+
+        grid.innerHTML = branches.map(branch => {
+          const items = TECHS.filter(t => t.branch === branch);
+          return `
+            <div class="bg-slate-900/80 rounded-xl p-3 border border-slate-800">
+              <div class="text-xs font-extrabold uppercase tracking-wider text-slate-300 mb-2 pb-1 border-b border-slate-800">${branch} Doctrine</div>
+              <div class="flex flex-col gap-2">
+                ${items.map(t => {
+                  const unlocked = player.techs.has(t.id);
+                  const reqMet = !t.req || player.techs.has(t.req);
+                  const canBuy = !unlocked && reqMet && player.research >= t.cost;
+                  return `
+                    <button type="button" data-tech="${t.id}" ${unlocked || !reqMet ? 'disabled' : ''} class="tech-btn text-left p-2.5 rounded-xl border transition ${
+                      unlocked
+                        ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-200'
+                        : canBuy
+                          ? 'border-purple-400 bg-purple-500/20 hover:bg-purple-500/30 text-white'
+                          : 'border-slate-800 bg-slate-950/60 text-slate-400 opacity-70'
+                    }">
+                      <div class="flex items-center justify-between text-xs font-bold">
+                        <span>${t.name}</span>
+                        <span class="font-mono-num text-[11px] ${unlocked ? 'text-emerald-400' : 'text-purple-300'}">
+                          ${unlocked ? '✓ ACTIVE' : `⚛ ${t.cost}`}
+                        </span>
+                      </div>
+                      <p class="text-[10px] text-slate-400 mt-1 leading-snug">${t.desc}</p>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        grid.querySelectorAll('.tech-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            unlockTech(0, btn.dataset.tech);
+          });
+        });
+      }
+
+      function renderLeaderboard() {
+        const alive = state.nations.filter(n => n.alive && n.tilesCount > 0);
+        alive.sort((a, b) => b.tilesCount - a.tilesCount);
+
+        document.getElementById('aliveCountBadge').textContent = `${alive.length} Left`;
+        const list = document.getElementById('leaderboardList');
+
+        list.innerHTML = alive.slice(0, 10).map((n, idxRank) => {
+          const pct = ((n.tilesCount / state.totalLandTiles) * 100).toFixed(1);
+          const rel = n.isPlayer ? 'self' : getRelation(0, n.id);
+          const relBadge = rel === 'pact'
+            ? '<span class="text-[9px] px-1 rounded bg-emerald-500/20 text-emerald-300">PACT</span>'
+            : rel === 'war'
+              ? '<span class="text-[9px] px-1 rounded bg-rose-500/20 text-rose-300">WAR</span>'
+              : '';
+
+          return `
+            <button type="button" data-nid="${n.id}" class="lb-row w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg hover:bg-slate-800/80 transition text-left ${
+              n.isPlayer ? 'bg-sky-500/15 border border-sky-500/30' : ''
+            }">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="text-[10px] font-mono-num text-slate-500 w-3.5">${idxRank + 1}</span>
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${n.color}"></span>
+                <span class="truncate font-semibold text-slate-200">${n.name}</span>
+                ${relBadge}
+              </div>
+              <div class="flex items-center gap-2 shrink-0 font-mono-num text-[11px]">
+                <span class="text-slate-400">${fmtNum(n.troops)}</span>
+                <span class="font-bold text-sky-300 w-10 text-right">${pct}%</span>
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        list.querySelectorAll('.lb-row').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const nid = Number(btn.dataset.nid);
+            openNationInspector(nid);
+          });
+        });
+      }
+
+      function openNationInspector(nid) {
+        const nation = state.nations[nid];
+        if (!nation || !nation.alive) return;
+
+        state.inspectedNationId = nid;
+        const panel = document.getElementById('inspectorPanel');
+        panel.classList.remove('hidden');
+
+        document.getElementById('inspSwatch').style.backgroundColor = nation.color;
+        document.getElementById('inspTitle').textContent = nation.name;
+        const pct = ((nation.tilesCount / state.totalLandTiles) * 100).toFixed(1);
+        document.getElementById('inspSubtitle').textContent = `${nation.ideology.name} • ${pct}% World Land`;
+
+        const rel = nation.isPlayer ? 'self' : getRelation(0, nid);
+        const body = document.getElementById('inspBody');
+
+        let diploControls = '';
+        if (!nation.isPlayer) {
+          diploControls = `
+            <div class="pt-2 border-t border-slate-800 flex flex-col gap-1.5">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="text-slate-400">Diplomatic Status:</span>
+                <span class="font-bold uppercase ${
+                  rel === 'pact' ? 'text-emerald-400' : rel === 'war' ? 'text-rose-400' : 'text-slate-300'
+                }">${rel === 'pact' ? 'Non-Aggression Pact' : rel === 'war' ? 'At War' : 'Neutral'}</span>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5 mt-1">
+                <button type="button" id="diploPactBtn" class="py-1.5 px-2 rounded-lg text-[11px] font-bold border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 transition">
+                  🤝 Propose Pact
+                </button>
+                <button type="button" id="diploWarBtn" class="py-1.5 px-2 rounded-lg text-[11px] font-bold border border-rose-500/40 bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 transition">
+                  ⚔ Declare War
+                </button>
+              </div>
+              <button type="button" id="focusNationBtn" class="w-full py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition">
+                ⌖ Locate Capital
+              </button>
+            </div>
+          `;
+        }
+
+        body.innerHTML = `
+          <div class="grid grid-cols-2 gap-2 bg-slate-900/80 p-2 rounded-xl border border-slate-800">
+            <div>
+              <div class="text-[10px] text-slate-500 uppercase">Troops</div>
+              <div class="font-mono-num font-bold text-white">${fmtNum(nation.troops)} / ${fmtNum(nation.troopCap)}</div>
+            </div>
+            <div>
+              <div class="text-[10px] text-slate-500 uppercase">Treasury</div>
+              <div class="font-mono-num font-bold text-amber-300">⛃ ${fmtNum(nation.gold)}</div>
+            </div>
+          </div>
+          ${diploControls}
+        `;
+
+        if (!nation.isPlayer) {
+          document.getElementById('diploPactBtn').addEventListener('click', () => {
+            const player = state.nations[0];
+            if (nation.troops > player.troops * 2.2 && rel === 'war') {
+              showToast(`${nation.name} rejected your peace offer — they smell weakness!`, 'danger');
+            } else {
+              setRelation(0, nid, 'pact');
+              showToast(`Non-Aggression Pact signed with ${nation.name}!`, 'success');
+              renderLeaderboard();
+              openNationInspector(nid);
+            }
+          });
+          document.getElementById('diploWarBtn').addEventListener('click', () => {
+            setRelation(0, nid, 'war');
+            showToast(`War declared against ${nation.name}!`, 'danger');
+            renderLeaderboard();
+            openNationInspector(nid);
+          });
+          document.getElementById('focusNationBtn').addEventListener('click', () => {
+            if (nation.capitalTile >= 0) centerCameraOnTile(nation.capitalTile);
+          });
+        }
+      }
+
+      function updateHoverForecast(tileIdx) {
+        const bar = document.getElementById('combatForecastBar');
+        if (tileIdx < 0 || state.phase !== 'playing') {
+          bar.classList.add('hidden');
+          return;
+        }
+
+        const t = state.terrain[tileIdx];
+        const ownerId = state.owner[tileIdx];
+        const player = state.nations[0];
+        if (!player) return;
+
+        bar.classList.remove('hidden');
+        const tMeta = TERRAIN_META[t];
+        const node = state.nodes[tileIdx];
+        const nodeTag = node === NODE.GOLD_ORE ? ' • Gold Ore' : node === NODE.COASTAL_OIL ? ' • Coastal Oil' : '';
+
+        document.getElementById('forecastTerrainText').textContent = `${tMeta.name} (${tMeta.def}× Def)${nodeTag}`;
+
+        const sentTroops = Math.floor(player.troops * (state.sendPct / 100));
+
+        if (isWater(t)) {
+          document.getElementById('forecastTargetText').textContent = 'Naval Sector';
+          document.getElementById('forecastRatioText').textContent = 'Requires Port to Cross';
+          document.getElementById('forecastRatioText').className = 'font-mono-num font-bold text-cyan-300';
+        } else if (ownerId === 0) {
+          const b = state.building[tileIdx];
+          document.getElementById('forecastTargetText').textContent = `Your Territory${b ? ` [${BUILDINGS[b].name}]` : ''}`;
+          document.getElementById('forecastRatioText').textContent = state.selectedBuildType
+            ? `Click to Build ${BUILDINGS[state.selectedBuildType].name}`
+            : 'Fortified';
+          document.getElementById('forecastRatioText').className = 'font-mono-num font-bold text-sky-300';
+        } else if (ownerId === -1) {
+          document.getElementById('forecastTargetText').textContent = 'Unclaimed Wilderness';
+          const estTiles = Math.floor((sentTroops * getAttackMultiplier(player)) / (14 * tMeta.moveCost));
+          document.getElementById('forecastRatioText').textContent = `Est. Claim: ~${estTiles} sectors`;
+          document.getElementById('forecastRatioText').className = 'font-mono-num font-bold text-emerald-400';
+        } else {
+          const enemy = state.nations[ownerId];
+          const defMult = getDefenseMultiplier(enemy, tileIdx);
+          const localGarrison = Math.max(12, (enemy.troops / Math.max(1, enemy.tilesCount)) * 1.15);
+          const ratio = (sentTroops * getAttackMultiplier(player)) / Math.max(1, localGarrison * defMult * 3);
+
+          document.getElementById('forecastTargetText').textContent = `Enemy: ${enemy.name}`;
+          const rEl = document.getElementById('forecastRatioText');
+          if (ratio >= 1.2) {
+            rEl.textContent = `${ratio.toFixed(1)}× Breakthrough`;
+            rEl.className = 'font-mono-num font-bold text-emerald-400';
+          } else if (ratio >= 0.7) {
+            rEl.textContent = `${ratio.toFixed(1)}× Contested`;
+            rEl.className = 'font-mono-num font-bold text-amber-300';
+          } else {
+            rEl.textContent = `${ratio.toFixed(1)}× Stalled`;
+            rEl.className = 'font-mono-num font-bold text-rose-400';
+          }
+        }
+      }
+
+      function updateHUD() {
+        const player = state.nations[0];
+        if (!player) return;
+
+        const rates = player._lastRates || computeNationRates(player);
+        document.getElementById('hudGold').textContent = fmtNum(player.gold);
+        document.getElementById('hudGoldRate').textContent = rates.goldRate.toFixed(1);
+
+        document.getElementById('hudTroops').textContent = fmtNum(player.troops);
+        document.getElementById('hudTroopCap').textContent = fmtNum(player.troopCap);
+        document.getElementById('hudTroopRate').textContent = rates.troopRate.toFixed(1);
+
+        document.getElementById('hudPop').textContent = fmtNum(player.pop);
+        document.getElementById('hudPopCap').textContent = fmtNum(player.popCap);
+
+        document.getElementById('hudResearch').textContent = Math.floor(player.research);
+        document.getElementById('hudResearchRate').textContent = rates.researchRate.toFixed(1);
+
+        const sharePct = (player.tilesCount / state.totalLandTiles) * 100;
+        document.getElementById('hudLandPct').textContent = sharePct.toFixed(1);
+        document.getElementById('hudLandBar').style.width = `${Math.min(100, (sharePct / 75) * 100)}%`;
+
+        document.getElementById('hudTimer').textContent = fmtTime(state.time);
+      }
+
+      /* ===================================================================
+       * 15. INPUT EVENTS (MOUSE, TOUCH, KEYBOARD)
+       * =================================================================== */
+      function bindEvents() {
+        // Setup Screen Controls
+        document.querySelectorAll('.opp-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            sound.play('click');
+            state.settings.opponents = Number(btn.dataset.opponents);
+            document.querySelectorAll('.opp-btn').forEach(b => {
+              b.className = 'opp-btn py-2 rounded-xl text-xs font-bold border border-slate-700 bg-slate-900/80 text-slate-300 hover:border-sky-500/60 transition';
+            });
+            btn.className = 'opp-btn py-2 rounded-xl text-xs font-bold border border-sky-400 bg-sky-500/20 text-sky-300 transition';
+          });
+        });
+
+        document.querySelectorAll('.diff-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            sound.play('click');
+            state.settings.difficulty = btn.dataset.diff;
+            document.querySelectorAll('.diff-btn').forEach(b => {
+              b.className = 'diff-btn py-2 rounded-xl text-xs font-bold border border-slate-700 bg-slate-900/80 text-slate-300 hover:border-sky-500/60 transition';
+            });
+            btn.className = 'diff-btn py-2 rounded-xl text-xs font-bold border border-sky-400 bg-sky-500/20 text-sky-300 transition';
+          });
+        });
+
+        document.getElementById('enterFootholdBtn').addEventListener('click', () => {
+          sound.play('click');
+          state.settings.playerName = document.getElementById('playerNameInput').value;
+          state.settings.playerColor = document.getElementById('playerColorInput').value;
+
+          generateTheaterMap(state.settings.theater);
+          state.phase = 'foothold';
+          state.cam.x = 0;
+          state.cam.y = 0;
+          state.cam.zoom = 1;
+
+          document.getElementById('setupOverlay').classList.add('hidden');
+          document.getElementById('footholdBanner').classList.remove('hidden');
+        });
+
+        document.getElementById('randomFootholdBtn').addEventListener('click', () => {
+          const valid = [];
+          for (let y = 5; y < GRID_H - 5; y++) {
+            for (let x = 5; x < GRID_W - 5; x++) {
+              const i = idx(x, y);
+              if (state.terrain[i] === TERRAIN.PLAINS || state.terrain[i] === TERRAIN.HILLS) {
+                valid.push(i);
+              }
+            }
+          }
+          if (valid.length > 0) {
+            finalizeFootholdAndStart(valid[(Math.random() * valid.length) | 0]);
+          }
+        });
+
+        // Canvas Pointer & Wheel Events
+        let pointerDownPos = { x: 0, y: 0 };
+
+        canvas.addEventListener('mousedown', (e) => {
+          if (e.button === 2 || e.button === 1 || e.shiftKey) {
+            state.cam.dragging = true;
+            state.cam.lastX = e.clientX;
+            state.cam.lastY = e.clientY;
+            canvas.style.cursor = 'grabbing';
+          } else if (e.button === 0) {
+            pointerDownPos = { x: e.clientX, y: e.clientY };
+          }
+        });
+
+        window.addEventListener('mousemove', (e) => {
+          if (state.cam.dragging) {
+            state.cam.x += e.clientX - state.cam.lastX;
+            state.cam.y += e.clientY - state.cam.lastY;
+            state.cam.lastX = e.clientX;
+            state.cam.lastY = e.clientY;
+            return;
+          }
+
+          const tile = screenToTile(e.clientX, e.clientY);
+          if (tile !== state.hoveredTile) {
+            state.hoveredTile = tile;
+            updateHoverForecast(tile);
+          }
+        });
+
+        window.addEventListener('mouseup', (e) => {
+          if (state.cam.dragging) {
+            state.cam.dragging = false;
+            canvas.style.cursor = state.missileTargeting ? 'crosshair' : 'default';
+            return;
+          }
+
+          if (e.button === 0) {
+            const moved = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+            if (moved < 6) {
+              handleCanvasClick(e.clientX, e.clientY);
+            }
+          }
+        });
+
+        canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+        canvas.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          const zoomFactor = e.deltaY < 0 ? 1.14 : 0.88;
+          state.cam.zoom = Math.max(0.75, Math.min(3.6, state.cam.zoom * zoomFactor));
+        }, { passive: false });
+
+        // Touch Support (Tap & Drag Pan)
+        let touchStartPos = { x: 0, y: 0 };
+        let touchMoved = false;
+
+        canvas.addEventListener('touchstart', (e) => {
+          if (e.touches.length === 1) {
+            const t = e.touches[0];
+            touchStartPos = { x: t.clientX, y: t.clientY };
+            state.cam.lastX = t.clientX;
+            state.cam.lastY = t.clientY;
+            touchMoved = false;
+          }
+        }, { passive: true });
+
+        canvas.addEventListener('touchmove', (e) => {
+          if (e.touches.length === 1) {
+            const t = e.touches[0];
+            const dx = t.clientX - state.cam.lastX;
+            const dy = t.clientY - state.cam.lastY;
+            if (Math.hypot(t.clientX - touchStartPos.x, t.clientY - touchStartPos.y) > 8) {
+              touchMoved = true;
+            }
+            state.cam.x += dx;
+            state.cam.y += dy;
+            state.cam.lastX = t.clientX;
+            state.cam.lastY = t.clientY;
+          }
+        }, { passive: true });
+
+        canvas.addEventListener('touchend', (e) => {
+          if (!touchMoved && e.changedTouches.length === 1) {
+            const t = e.changedTouches[0];
+            handleCanvasClick(t.clientX, t.clientY);
+          }
+        });
+
+        // HUD Sliders & Buttons
+        const sendSlider = document.getElementById('sendPctSlider');
+        sendSlider.addEventListener('input', () => {
+          state.sendPct = Number(sendSlider.value);
+          document.getElementById('sendPctLabel').textContent = state.sendPct;
+          updateHoverForecast(state.hoveredTile);
+        });
+
+        document.querySelectorAll('.pct-preset').forEach(btn => {
+          btn.addEventListener('click', () => {
+            sound.play('click');
+            state.sendPct = Number(btn.dataset.pct);
+            sendSlider.value = state.sendPct;
+            document.getElementById('sendPctLabel').textContent = state.sendPct;
+            updateHoverForecast(state.hoveredTile);
+          });
+        });
+
+        const conscriptSlider = document.getElementById('conscriptSlider');
+        conscriptSlider.addEventListener('input', () => {
+          state.conscriptPct = Number(conscriptSlider.value);
+          document.getElementById('conscriptPctLabel').textContent = state.conscriptPct;
+        });
+
+        document.getElementById('autoExpandBtn').addEventListener('click', () => {
+          triggerAutoExpand(0);
+        });
+
+        document.getElementById('toggleBuildBtn').addEventListener('click', () => {
+          sound.play('click');
+          const drawer = document.getElementById('buildDrawer');
+          const tech = document.getElementById('techDrawer');
+          tech.classList.add('hidden');
+          drawer.classList.toggle('hidden');
+          if (!drawer.classList.contains('hidden')) {
+            renderBuildMenu();
+          } else {
+            state.selectedBuildType = null;
+          }
+        });
+
+        document.getElementById('closeBuildBtn').addEventListener('click', () => {
+          document.getElementById('buildDrawer').classList.add('hidden');
+          state.selectedBuildType = null;
+        });
+
+        document.getElementById('toggleTechBtn').addEventListener('click', () => {
+          sound.play('click');
+          const tech = document.getElementById('techDrawer');
+          const build = document.getElementById('buildDrawer');
+          build.classList.add('hidden');
+          state.selectedBuildType = null;
+          tech.classList.toggle('hidden');
+          if (!tech.classList.contains('hidden')) {
+            renderTechTree();
+          }
+        });
+
+        document.getElementById('closeTechBtn').addEventListener('click', () => {
+          document.getElementById('techDrawer').classList.add('hidden');
+        });
+
+        document.getElementById('missileModeBtn').addEventListener('click', () => {
+          sound.play('click');
+          state.missileTargeting = !state.missileTargeting;
+          state.selectedBuildType = null;
+          document.getElementById('buildDrawer').classList.add('hidden');
+          if (state.missileTargeting) {
+            showToast('MISSILE TARGETING ACTIVE — Click any sector to launch strike!', 'danger');
+          } else {
+            showToast('Missile targeting canceled.', 'info');
+          }
+        });
+
+        // Speed & Overlay Controls
+        const setSpeed = (spd) => {
+          state.speed = spd;
+          document.querySelectorAll('.speed-btn').forEach(b => {
+            b.className = 'speed-btn px-2 py-1 rounded-lg text-xs font-bold text-slate-400 hover:text-white hover:bg-slate-800 transition';
+          });
+          const activeBtn = spd === 0 ? 'speedPauseBtn' : spd === 1 ? 'speed1xBtn' : 'speed2xBtn';
+          document.getElementById(activeBtn).className = 'speed-btn px-2 py-1 rounded-lg text-xs font-bold bg-sky-500/25 text-sky-300 border border-sky-500/40 transition';
+        };
+
+        document.getElementById('speedPauseBtn').addEventListener('click', () => setSpeed(0));
+        document.getElementById('speed1xBtn').addEventListener('click', () => setSpeed(1));
+        document.getElementById('speed2xBtn').addEventListener('click', () => setSpeed(2));
+
+        document.getElementById('terrainToggleBtn').addEventListener('click', () => {
+          state.showTerrainOverlay = !state.showTerrainOverlay;
+          document.getElementById('terrainToggleBtn').classList.toggle('bg-sky-500/25', state.showTerrainOverlay);
+          document.getElementById('terrainToggleBtn').classList.toggle('text-sky-300', state.showTerrainOverlay);
+        });
+
+        document.getElementById('soundToggleBtn').addEventListener('click', (e) => {
+          sound.enabled = !sound.enabled;
+          e.currentTarget.textContent = sound.enabled ? '🔊' : '🔇';
+        });
+
+        // Zoom & Camera Buttons
+        document.getElementById('zoomInBtn').addEventListener('click', () => {
+          state.cam.zoom = Math.min(3.6, state.cam.zoom * 1.22);
+        });
+        document.getElementById('zoomOutBtn').addEventListener('click', () => {
+          state.cam.zoom = Math.max(0.75, state.cam.zoom * 0.82);
+        });
+        document.getElementById('centerCapBtn').addEventListener('click', () => {
+          const p = state.nations[0];
+          if (p && p.capitalTile >= 0) centerCameraOnTile(p.capitalTile);
+        });
+
+        document.getElementById('closeInspectorBtn').addEventListener('click', () => {
+          document.getElementById('inspectorPanel').classList.add('hidden');
+        });
+
+        document.getElementById('toggleLeaderboardBtn').addEventListener('click', (e) => {
+          const list = document.getElementById('leaderboardList');
+          list.classList.toggle('hidden');
+          e.currentTarget.textContent = list.classList.contains('hidden') ? '+' : '−';
+        });
+
+        document.getElementById('playAgainBtn').addEventListener('click', () => {
+          document.getElementById('endGameModal').classList.add('hidden');
+          document.getElementById('topHud').classList.add('hidden');
+          document.getElementById('bottomHud').classList.add('hidden');
+          document.getElementById('leaderboardPanel').classList.add('hidden');
+          document.getElementById('inspectorPanel').classList.add('hidden');
+          document.getElementById('zoomControls').classList.add('hidden');
+          document.getElementById('setupOverlay').classList.remove('hidden');
+          state.phase = 'setup';
+        });
+
+        // Keyboard Hotkeys
+        window.addEventListener('keydown', (e) => {
+          if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+          if (state.phase !== 'playing') return;
+
+          const key = e.key.toLowerCase();
+          if (key === ' ') {
+            e.preventDefault();
+            state.tempTerrainPeek = true;
+          } else if (key === 'z') {
+            triggerAutoExpand(0);
+          } else if (key === 'e') {
+            document.getElementById('toggleBuildBtn').click();
+          } else if (key === 'r') {
+            document.getElementById('toggleTechBtn').click();
+          } else if (key === 'm') {
+            document.getElementById('missileModeBtn').click();
+          } else if (key === 'c') {
+            const p = state.nations[0];
+            if (p && p.capitalTile >= 0) centerCameraOnTile(p.capitalTile);
+          } else if (key === 'p') {
+            setSpeed(state.speed === 0 ? 1 : 0);
+          } else if (key === 'escape') {
+            state.selectedBuildType = null;
+            state.missileTargeting = false;
+            document.getElementById('buildDrawer').classList.add('hidden');
+            document.getElementById('techDrawer').classList.add('hidden');
+            document.getElementById('inspectorPanel').classList.add('hidden');
+          } else if (['1', '2', '3', '4', '5'].includes(key)) {
+            const mapPct = { '1': 15, '2': 30, '3': 50, '4': 75, '5': 100 };
+            state.sendPct = mapPct[key];
+            sendSlider.value = state.sendPct;
+            document.getElementById('sendPctLabel').textContent = state.sendPct;
+          } else if (key === 'w' || key === 'arrowup') {
+            state.cam.y += 28;
+          } else if (key === 's' || key === 'arrowdown') {
+            state.cam.y -= 28;
+          } else if (key === 'a' || key === 'arrowleft') {
+            state.cam.x += 28;
+          } else if (key === 'd' || key === 'arrowright') {
+            state.cam.x -= 28;
+          }
+        });
+
+        window.addEventListener('keyup', (e) => {
+          if (e.key === ' ') {
+            state.tempTerrainPeek = false;
+          }
+        });
+      }
+
+      function handleCanvasClick(clientX, clientY) {
+        const tile = screenToTile(clientX, clientY);
+        if (tile < 0) return;
+
+        if (state.phase === 'foothold') {
+          finalizeFootholdAndStart(tile);
+          return;
+        }
+
+        if (state.phase !== 'playing') return;
+
+        // 1. Missile Targeting Mode
+        if (state.missileTargeting) {
+          state.missileTargeting = false;
+          launchBallisticMissile(0, tile);
+          return;
+        }
+
+        // 2. Building Placement Mode
+        if (state.selectedBuildType) {
+          placeBuildingOnTile(0, tile, state.selectedBuildType);
+          return;
+        }
+
+        // 3. Territorial Click Action
+        const ownerId = state.owner[tile];
+        if (isWater(state.terrain[tile])) {
+          showToast('Deep waters cannot be occupied directly — click enemy coasts with a Port!', 'info');
+          return;
+        }
+
+        if (ownerId === 0) {
+          // Clicked own territory: open inspector for own nation
+          openNationInspector(0);
+        } else if (ownerId === -1) {
+          // Expand into neutral wilderness
+          launchFrontlineWave(0, -1, tile);
+        } else {
+          // Attack enemy nation & inspect their stats
+          openNationInspector(ownerId);
+          launchFrontlineWave(0, ownerId, tile);
+        }
+      }
+
+      /* ===================================================================
+       * 16. MAIN REAL-TIME SIMULATION & RENDER LOOP
+       * =================================================================== */
+      let lastFrameTime = performance.now();
+      let territorySyncAcc = 0;
+      let hudSyncAcc = 0;
+
+      function gameLoop(now) {
+        const rawDt = Math.min(0.1, (now - lastFrameTime) / 1000);
+        lastFrameTime = now;
+
+        if (state.phase === 'playing' && state.speed > 0) {
+          state.time += rawDt * state.speed;
+
+          processWaves(rawDt);
+          processMissiles(rawDt);
+          tickEconomy(rawDt);
+          tickAI(rawDt);
+
+          territorySyncAcc += rawDt * state.speed;
+          if (territorySyncAcc >= 0.35) {
+            territorySyncAcc = 0;
+            recomputeTerritoryStats();
+          }
+
+          hudSyncAcc += rawDt;
+          if (hudSyncAcc >= 0.25) {
+            hudSyncAcc = 0;
+            updateHUD();
+            renderLeaderboard();
+            if (!document.getElementById('techDrawer').classList.contains('hidden')) {
+              document.getElementById('techDrawerPts').textContent = Math.floor(state.nations[0].research);
+            }
+          }
+        }
+
+        // Update visual particle lifetimes even when paused
+        for (let e = state.effects.length - 1; e >= 0; e--) {
+          state.effects[e].life -= rawDt;
+          if (state.effects[e].life <= 0) state.effects.splice(e, 1);
+        }
+
+        renderMap();
+        requestAnimationFrame(gameLoop);
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+
+      window.onload = function () {
+        resizeCanvas();
+        initSetupUI();
+        bindEvents();
+        // Generate an initial preview map behind the setup screen
+        generateTheaterMap('heartland');
+        requestAnimationFrame(gameLoop);
+      };
+    })();
+  </script>
+</body>
+</html>
