@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 180" width="420" height="180">
+  <defs>
+    <linearGradient id="tfBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="tfOrange" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fb923c"/>
+      <stop offset="100%" stop-color="#ea580c"/>
+    </linearGradient>
+    <linearGradient id="tfBorder" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#f97316"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Card Base -->
+  <rect x="4" y="4" width="412" height="172" rx="22" fill="url(#tfBg)" stroke="url(#tfBorder)" stroke-width="4"/>
+
+  <!-- Subtle Tactical Grid Lines -->
+  <g stroke="#334155" stroke-width="1" opacity="0.45">
+    <line x1="20" y1="45" x2="400" y2="45"/>
+    <line x1="20" y1="90" x2="400" y2="90"/>
+    <line x1="20" y1="135" x2="400" y2="135"/>
+    <line x1="140" y1="16" x2="140" y2="164"/>
+    <line x1="280" y1="16" x2="280" y2="164"/>
+  </g>
+
+  <!-- Tactical Hexagonal Shield Emblem -->
+  <g transform="translate(32, 24)">
+    <polygon points="62,4 116,35 116,97 62,128 8,97 8,35" fill="#090d14" stroke="url(#tfOrange)" stroke-width="5"/>
+    <polygon points="62,15 106,40 106,92 62,117 18,92 18,40" fill="url(#tfOrange)" opacity="0.22"/>
+    <!-- Frontline Advance Arrow -->
+    <path d="M28,66 L74,66 L74,48 L100,66 L74,84 L74,66" fill="url(#tfOrange)" stroke="#fed7aa" stroke-width="2" stroke-linejoin="round"/>
+    <!-- Crosshair & Star -->
+    <circle cx="62" cy="34" r="6" fill="#fbbf24"/>
+    <line x1="34" y1="96" x2="90" y2="96" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- Typography -->
+  <text x="166" y="64" fill="#94a3b8" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="800" letter-spacing="2.5">GRAND STRATEGY</text>
+  <text x="165" y="102" fill="#ffffff" font-family="Inter, Arial, sans-serif" font-size="31" font-weight="900" letter-spacing="0.5">TACTIC<tspan fill="#fb923c">FRONT</tspan></text>
+
+  <!-- Play Pill -->
+  <rect x="166" y="118" width="132" height="30" rx="15" fill="url(#tfOrange)"/>
+  <text x="232" y="138" text-anchor="middle" fill="#ffffff" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="800" letter-spacing="1">▶ PLAY NOW</text>
+</svg>
