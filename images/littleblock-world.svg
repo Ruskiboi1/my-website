@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 180" width="360" height="180">
+  <defs>
+    <linearGradient id="sky-bg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#1e3a5f" />
+    </linearGradient>
+  </defs>
+
+  
+  <rect x="4" y="4" width="352" height="172" rx="16" fill="url(#sky-bg)" stroke="#6fbf4b" stroke-width="3" />
+
+  
+  <circle cx="305" cy="38" r="16" fill="#fff3a6" />
+
+  
+  <g transform="translate(36, 42)">
+    
+    <rect x="0" y="18" width="76" height="58" rx="4" fill="#91603b" stroke="#3b2313" stroke-width="2" />
+    
+    <path d="M0,4 Q0,0 4,0 L72,0 Q76,0 76,4 L76,24 L62,24 L62,32 L46,32 L46,22 L30,22 L30,30 L14,30 L14,22 L0,22 Z" fill="#6fbf4b" stroke="#2d5a1e" stroke-width="2" />
+    
+    <rect x="4" y="3" width="68" height="5" fill="#9be564" opacity="0.7" />
+  </g>
+
+  
+  <g transform="translate(274, 84)">
+    <rect x="0" y="0" width="44" height="36" rx="4" fill="#55d676" stroke="#173b27" stroke-width="2" />
+    <rect x="8" y="10" width="8" height="8" fill="#eaffef" />
+    <rect x="28" y="10" width="8" height="8" fill="#eaffef" />
+    <rect x="10" y="12" width="4" height="4" fill="#173b27" />
+    <rect x="30" y="12" width="4" height="4" fill="#173b27" />
+  </g>
+
+  
+  <text x="195" y="82" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="900" font-size="24" fill="#ffffff" stroke="#17212b" stroke-width="4">LITTLE BLOCK</text>
+  <text x="195" y="112" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="900" font-size="28" fill="#ffe36b" stroke="#17212b" stroke-width="4">WORLD</text>
+  <text x="195" y="146" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="700" font-size="11" fill="#e2e8f0" letter-spacing="2">2D SANDBOX SURVIVAL</text>
+</svg>
